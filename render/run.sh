@@ -2,6 +2,7 @@
 # Builds the videos named in render/GO (one job per word) and saves them to videos/ in this repo.
 #   challenges = the six 30-day challenge Reels
 #   levels     = Push-Up Levels 1-10
+#   ranks      = Rank Check #1: push-up ranks
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -24,6 +25,10 @@ for job in $JOBS; do
     levels)
       (cd render && python levels.py vo && python levels.py render)
       cp render/out_levels/pushup-levels.mp4 videos/pushup-levels.mp4
+      ;;
+    ranks)
+      (cd render && python ranks.py vo && python ranks.py render)
+      cp render/out_ranks/pushup-ranks.mp4 videos/pushup-ranks.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
