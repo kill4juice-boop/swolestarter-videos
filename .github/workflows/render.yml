@@ -1,0 +1,13 @@
+name: Render videos
+on:
+  push:
+    paths: ['render/GO', '.github/workflows/render.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash render/run.sh
