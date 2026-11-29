@@ -3,6 +3,7 @@
 #   challenges = the six 30-day challenge Reels
 #   levels     = Push-Up Levels 1-10
 #   ranks      = Rank Check #1: push-up ranks
+#   lung       = Lung Rank Check: hold your breath
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -29,6 +30,10 @@ for job in $JOBS; do
     ranks)
       (cd render && python ranks.py vo && python ranks.py render)
       cp render/out_ranks/pushup-ranks.mp4 videos/pushup-ranks.mp4
+      ;;
+    lung)
+      (cd render && python lung.py vo && python lung.py render)
+      cp render/out_lung/lung-rank-check.mp4 videos/lung-rank-check.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
