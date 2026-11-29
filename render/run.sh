@@ -5,6 +5,8 @@
 #   ranks      = Rank Check #1: push-up ranks
 #   pullranks  = Rank Check #2: pull-up ranks
 #   plankranks = Rank Check #3: plank ranks
+#   squatranks = Rank Check #4: squat ranks
+#   skit       = Gym Mates #1: your mate after one gym session
 #   lung       = Lung Rank Check: hold your breath
 #   story      = 15 s story teaser cut from videos/lung-rank-check.mp4
 #   birthmonth = Your Birth Month = Your Workout
@@ -43,6 +45,14 @@ for job in $JOBS; do
     plankranks)
       (cd render && python plankranks.py vo && python plankranks.py render)
       cp render/out_plankranks/plank-ranks.mp4 videos/plank-ranks.mp4
+      ;;
+    squatranks)
+      (cd render && python squatranks.py vo && python squatranks.py render)
+      cp render/out_squatranks/squat-ranks.mp4 videos/squat-ranks.mp4
+      ;;
+    skit)
+      (cd render && python skit.py vo && python skit.py render)
+      cp render/out_skit/gym-mates-1.mp4 videos/gym-mates-1.mp4
       ;;
     lung)
       (cd render && python lung.py vo && python lung.py render)
