@@ -11,6 +11,8 @@
 #   lung       = Lung Rank Check: hold your breath
 #   story      = 15 s story teaser cut from videos/lung-rank-check.mp4
 #   birthmonth = Your Birth Month = Your Workout
+#   squad      = Squad Ranks: every group chat has these 5
+#   slot       = Punishment Slot: pause it, that's your punishment
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -72,6 +74,14 @@ for job in $JOBS; do
     birthmonth)
       (cd render && python birthmonth.py vo && python birthmonth.py render)
       cp render/out_birthmonth/birth-month.mp4 videos/birth-month.mp4
+      ;;
+    squad)
+      (cd render && python squad.py vo && python squad.py render)
+      cp render/out_squad/squad-ranks.mp4 videos/squad-ranks.mp4
+      ;;
+    slot)
+      (cd render && python slot.py vo && python slot.py render)
+      cp render/out_slot/punishment-slot.mp4 videos/punishment-slot.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
