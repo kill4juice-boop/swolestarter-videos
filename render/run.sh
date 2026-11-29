@@ -6,6 +6,7 @@
 #   pullranks  = Rank Check #2: pull-up ranks
 #   plankranks = Rank Check #3: plank ranks
 #   squatranks = Rank Check #4: squat ranks
+#   ptimer     = Reaction Rank Check: pause at exactly 10.00
 #   skit       = Gym Mates #1: your mate after one gym session
 #   lung       = Lung Rank Check: hold your breath
 #   story      = 15 s story teaser cut from videos/lung-rank-check.mp4
@@ -49,6 +50,10 @@ for job in $JOBS; do
     squatranks)
       (cd render && python squatranks.py vo && python squatranks.py render)
       cp render/out_squatranks/squat-ranks.mp4 videos/squat-ranks.mp4
+      ;;
+    ptimer)
+      (cd render && python ptimer.py vo && python ptimer.py render)
+      cp render/out_ptimer/pause-10.mp4 videos/pause-10.mp4
       ;;
     skit)
       (cd render && python skit.py vo && python skit.py render)
