@@ -5,16 +5,18 @@
 #   ranks      = Rank Check #1: push-up ranks
 #   lung       = Lung Rank Check: hold your breath
 #   story      = 15 s story teaser cut from videos/lung-rank-check.mp4
+#   birthmonth = Your Birth Month = Your Workout
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
-sudo apt-get install -y ffmpeg libcairo2-dev pkg-config
+sudo apt-get install -y ffmpeg libcairo2-dev pkg-config fonts-noto-color-emoji
 python3 -m venv .venv
 . .venv/bin/activate
 pip install pycairo pillow numpy scipy kokoro-onnx soundfile
 mkdir -p render/fonts render/tts videos
 curl -sSfL -o render/fonts/Anton-Regular.ttf https://github.com/google/fonts/raw/main/ofl/anton/Anton-Regular.ttf
 curl -sSfL -o render/fonts/Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+curl -sSfL -o render/fonts/ArchivoBlack-Regular.ttf https://github.com/google/fonts/raw/main/ofl/archivoblack/ArchivoBlack-Regular.ttf
 curl -sSfL -o render/tts/kokoro.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
 curl -sSfL -o render/tts/voices.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
 export FONT_DIR="$PWD/render/fonts"
@@ -41,6 +43,10 @@ for job in $JOBS; do
         -vf "drawbox=x=90:y=1590:w=900:h=130:color=0xFF4D2E@1:t=fill,drawtext=fontfile=$FONT_DIR/Anton-Regular.ttf:text='FULL VIDEO ON MY PAGE':fontsize=84:fontcolor=0x0B0F1E:x=(w-text_w)/2:y=1610" \
         -c:v libx264 -crf 20 -preset veryfast -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart videos/lung-story.tmp.mp4
       mv videos/lung-story.tmp.mp4 videos/lung-story.mp4
+      ;;
+    birthmonth)
+      (cd render && python birthmonth.py vo && python birthmonth.py render)
+      cp render/out_birthmonth/birth-month.mp4 videos/birth-month.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
