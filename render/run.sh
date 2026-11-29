@@ -3,6 +3,7 @@
 #   challenges = the six 30-day challenge Reels
 #   levels     = Push-Up Levels 1-10
 #   ranks      = Rank Check #1: push-up ranks
+#   pullranks  = Rank Check #2: pull-up ranks
 #   lung       = Lung Rank Check: hold your breath
 #   story      = 15 s story teaser cut from videos/lung-rank-check.mp4
 #   birthmonth = Your Birth Month = Your Workout
@@ -33,6 +34,10 @@ for job in $JOBS; do
     ranks)
       (cd render && python ranks.py vo && python ranks.py render)
       cp render/out_ranks/pushup-ranks.mp4 videos/pushup-ranks.mp4
+      ;;
+    pullranks)
+      (cd render && python pullranks.py vo && python pullranks.py render)
+      cp render/out_pullranks/pullup-ranks.mp4 videos/pullup-ranks.mp4
       ;;
     lung)
       (cd render && python lung.py vo && python lung.py render)
