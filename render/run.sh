@@ -4,6 +4,7 @@
 #   levels     = Push-Up Levels 1-10
 #   ranks      = Rank Check #1: push-up ranks
 #   pullranks  = Rank Check #2: pull-up ranks
+#   plankranks = Rank Check #3: plank ranks
 #   lung       = Lung Rank Check: hold your breath
 #   story      = 15 s story teaser cut from videos/lung-rank-check.mp4
 #   birthmonth = Your Birth Month = Your Workout
@@ -38,6 +39,10 @@ for job in $JOBS; do
     pullranks)
       (cd render && python pullranks.py vo && python pullranks.py render)
       cp render/out_pullranks/pullup-ranks.mp4 videos/pullup-ranks.mp4
+      ;;
+    plankranks)
+      (cd render && python plankranks.py vo && python plankranks.py render)
+      cp render/out_plankranks/plank-ranks.mp4 videos/plank-ranks.mp4
       ;;
     lung)
       (cd render && python lung.py vo && python lung.py render)
