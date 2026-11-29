@@ -1,10 +1,10 @@
 """LUNG RANK CHECK: hold-your-breath play-along Reel with the swolestarter character. 1080x1920, 30 fps.
 usage: lung.py vo | stills | render
 """
-import json, math, os, subprocess, sys, wave
+import bisect, json, math, os, subprocess, sys, wave
 import numpy as np
 import cairo
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 import reels2 as R
 import make3 as M
 import ranks as K
@@ -32,6 +32,77 @@ LINES = (["How long can you hold your breath?", "Deep breath in.", "Three.", "Tw
          + ["Bronze.", "Silver.", "Gold.", "Platinum.", "Diamond.", "Champion! Breathe!"]
          + [r[4] for r in RANKS[:6]] + ["Comment your rank, then send this to a mate."])
 FACE = [(0, R.SKIN), (24, R.SKIN), (38, (255, 112, 64)), (48, (236, 74, 66)), (56, (200, 70, 110)), (60, (170, 78, 140))]
+
+
+_D = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+_GC = {}
+NIGHT = (14, 18, 40)
+
+
+def beat_times():
+    out, t = [], 0.4
+    while t < HOLD - 0.2:
+        out.append(t)
+        t += 60 / R.lerp(58, 132, (t / HOLD) ** 1.2)
+    return out
+
+
+BEATS = beat_times()                                 # heartbeat times, shared by picture and sound
+
+
+def pulse(s):
+    i = bisect.bisect_right(BEATS, s) - 1
+    return math.exp(-6 * (s - BEATS[i])) if i >= 0 else 0.0
+
+
+def make_bg():
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, R.W, R.H)
+    ctx = cairo.Context(surf)
+    g = cairo.LinearGradient(0, 0, 0, R.H)
+    g.add_color_stop_rgb(0, 0.045, 0.06, 0.15)
+    g.add_color_stop_rgb(0.55, 0.03, 0.04, 0.10)
+    g.add_color_stop_rgb(1, 0.02, 0.025, 0.06)
+    ctx.set_source(g)
+    ctx.paint()
+    v = cairo.RadialGradient(CX, CY, 300, CX, CY, 1150)
+    v.add_color_stop_rgba(0, 0, 0, 0, 0)
+    v.add_color_stop_rgba(1, 0, 0, 0, 0.55)
+    ctx.set_source(v)
+    ctx.paint()
+    rng = np.random.default_rng(5)
+    stars = [(rng.uniform(0, R.W), rng.uniform(0, R.H), rng.uniform(1.2, 3.2), rng.uniform(0.15, 0.55), rng.uniform(0, 6.28))
+             for _ in range(150)]
+    return surf, stars
+
+
+BG_SURF, STARS = make_bg()
+
+
+def frame(t):
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, R.W, R.H)
+    ctx = cairo.Context(surf)
+    ctx.set_source_surface(BG_SURF, 0, 0)
+    ctx.paint()
+    for x, y, r, a, p in STARS:
+        R.rgb(ctx, (200, 215, 255), a * (0.6 + 0.4 * math.sin(t * 2.2 + p)))
+        ctx.new_path(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fill()
+    return surf, ctx
+
+
+def glow_text(im, y, txt, size, fill, maxw=960):
+    """Centred Anton text with a neon glow; y is the text origin, like R.ctext."""
+    key = (txt, size, fill)
+    if key not in _GC:
+        f = R.fit(_D, txt, R.ANTON, size, maxw)
+        bb = _D.textbbox((0, 0), txt, font=f)
+        w, h, pad = bb[2] - bb[0], bb[3] - bb[1], 54
+        layer = Image.new("RGBA", (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
+        ImageDraw.Draw(layer).text((pad - bb[0], pad - bb[1]), txt, font=f, fill=tuple(fill) + (255,))
+        g = layer.filter(ImageFilter.GaussianBlur(18))
+        g.putalpha(g.getchannel("A").point(lambda a: min(255, int(a * 1.5))))
+        _GC[key] = (Image.alpha_composite(g, layer), w, pad, bb[1])
+    out, w, pad, top = _GC[key]
+    im.paste(out, (int((R.W - w) / 2 - pad), int(y + top - pad)), out)
 
 
 def timeline():
@@ -83,16 +154,18 @@ def ang(sec):
     return -PI / 2 + 2 * PI * sec / HOLD
 
 
-def ring(ctx, s):
+def ring(ctx, s, p):
     ctx.set_line_cap(cairo.LINE_CAP_BUTT)
     ctx.set_line_width(26)
-    R.rgb(ctx, R.TRACK)
+    R.rgb(ctx, (255, 255, 255), 0.07)
     ctx.new_path(); ctx.arc(CX, CY, RR, 0, 2 * PI); ctx.stroke()
     for i in range(6):
         a1 = min(s, 10 * (i + 1))
         if a1 > 10 * i:
-            R.rgb(ctx, RANKS[i + 1][2])
-            ctx.new_path(); ctx.arc(CX, CY, RR, ang(10 * i), ang(a1)); ctx.stroke()
+            for wd, al in ((70 + 14 * p, 0.10), (46 + 8 * p, 0.2), (26, 1.0)):
+                R.rgb(ctx, RANKS[i + 1][2], al)
+                ctx.set_line_width(wd)
+                ctx.new_path(); ctx.arc(CX, CY, RR, ang(10 * i), ang(a1)); ctx.stroke()
     if 0 < s < HOLD:
         x, y = CX + RR * math.cos(ang(s)), CY + RR * math.sin(ang(s))
         K.glow(ctx, x, y, 50, (255, 255, 255), 0.55)
@@ -101,7 +174,7 @@ def ring(ctx, s):
         x, y = CX + RR * math.cos(ang(10 * i)), CY + RR * math.sin(ang(10 * i))
         on = s >= 10 * i
         ctx.new_path(); ctx.arc(x, y, 25, 0, 2 * PI)
-        R.rgb(ctx, RANKS[i][2] if on else R.BG); ctx.fill_preserve()
+        R.rgb(ctx, RANKS[i][2] if on else NIGHT); ctx.fill_preserve()
         R.rgb(ctx, RANKS[i][2] if on else (86, 86, 98)); ctx.set_line_width(5); ctx.stroke()
 
 
@@ -127,12 +200,27 @@ def ring_labels(d, s):
         d.text(pos, name, font=fl, fill=RANKS[i][2] if on else R.DIM)
 
 
-def head(ctx, s, t, mode, k):
+def embers(ctx, s, t, col):
+    for i in range(int(max(0.0, (s - 15) / 45) * 34)):
+        h1, h2, h3 = frac(math.sin(i * 12.9898) * 43758.5453), frac(math.sin(i * 78.233) * 12543.137), frac(math.sin(i * 39.425) * 2543.77)
+        f = frac(t * (0.18 + 0.3 * h2) + h3)
+        R.rgb(ctx, col, 0.55 * (1 - f))
+        ctx.new_path(); ctx.arc(CX + (h1 - 0.5) * 760 + 24 * math.sin(t * 2 + i), CY + 380 - f * 820, 3 + 3 * h2, 0, 2 * PI); ctx.fill()
+
+
+def shock(ctx, lt, col):
+    k = lt / 0.5
+    R.rgb(ctx, col, 0.7 * (1 - k))
+    ctx.set_line_width(12 * (1 - k) + 2)
+    ctx.new_path(); ctx.arc(CX, CY, RR + 30 + 300 * R.ease(k), 0, 2 * PI); ctx.stroke()
+
+
+def head(ctx, s, t, mode, k, p=0.0):
     """mode ready: k = how far through the breath in (0..1). hold: s seconds held. free: k = seconds since the end."""
     amp = max(0.0, (s - 18) / 42) * 5 if mode == "hold" else 0.0
     ctx.save()
     ctx.translate(CX + R.shake(t, amp), CY + R.shake(t + 3, amp))
-    ctx.scale(SCL, SCL)
+    ctx.scale(SCL * (1 + 0.025 * p), SCL * (1 + 0.025 * p))
     ctx.set_line_cap(cairo.LINE_CAP_ROUND)
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
     if mode == "hold":
@@ -156,6 +244,8 @@ def head(ctx, s, t, mode, k):
         R.rgb(ctx, c or col)
         for x, y, r in blobs:
             ctx.new_path(); ctx.arc(x, y, r + grow, 0, 2 * PI); ctx.fill()
+    R.ellipse(ctx, -34, -22, 36, 20)                # soft highlight
+    R.rgb(ctx, (255, 255, 255), 0.16); ctx.fill()
     ctx.save()                                      # headband
     ctx.new_path(); ctx.arc(0, 0, 90, 0, 2 * PI); ctx.clip()
     R.rgb(ctx, R.TANK); ctx.rectangle(-95, -80, 190, 32); ctx.fill()
@@ -231,7 +321,7 @@ def confetti(ctx, te):
         ctx.restore()
 
 
-def big(d, y_bottom, txt, size, fill, template=None, suffix=None):
+def big(im, d, y_bottom, txt, size, fill, template=None, suffix=None):
     f = R.F(R.ANTON, size)
     bb = d.textbbox((0, 0), template or txt, font=f)
     w = bb[2] - bb[0]
@@ -242,7 +332,12 @@ def big(d, y_bottom, txt, size, fill, template=None, suffix=None):
         ws = sb[2] - sb[0] + 12
     x = (R.W - w - ws) / 2
     tb = d.textbbox((0, 0), txt, font=f)
-    d.text((x + w - (tb[2] - tb[0]) - tb[0], y_bottom - tb[3]), txt, font=f, fill=fill)
+    px, py, pad = x + w - (tb[2] - tb[0]) - tb[0], y_bottom - tb[3], 48
+    layer = Image.new("RGBA", (tb[2] - tb[0] + 2 * pad, tb[3] - tb[1] + 2 * pad), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text((pad - tb[0], pad - tb[1]), txt, font=f, fill=tuple(fill) + (170,))
+    g = layer.filter(ImageFilter.GaussianBlur(16))
+    im.paste(g, (int(px + tb[0] - pad), int(py + tb[1] - pad)), g)
+    d.text((px, py), txt, font=f, fill=fill)
     if suffix:
         d.text((x + w + 12 - sb[0], y_bottom - sb[3]), suffix, font=fs, fill=R.DIM)
 
@@ -264,14 +359,20 @@ def draw(tl, t):
     name, col = RANKS[idx][1], RANKS[idx][2]
     lt = s - 10 * idx
     te = t - end0
-    surf, ctx = R.frame()
-    if (mode == "hold" and idx > 0 and lt < 0.16) or (mode == "free" and te < 0.2):
-        R.rgb(ctx, col, 0.25 * (1 - (lt if mode == "hold" else te) / 0.2))
+    surf, ctx = frame(t)
+    p = pulse(s) if mode == "hold" else 0.0
+    if (mode == "hold" and idx > 0 and lt < 0.2) or (mode == "free" and te < 0.2):
+        R.rgb(ctx, col, 0.3 * (1 - (lt if mode == "hold" else te) / 0.2))
         ctx.paint()
-    K.glow(ctx, CX, CY, 540, R.ACC if mode == "ready" else col, 0.10 + 0.025 * idx)
-    ring(ctx, s)
+    K.glow(ctx, CX, CY, 640, R.ACC if mode == "ready" else col, 0.16 + 0.03 * idx + 0.10 * p)
+    if mode == "hold":
+        embers(ctx, s, t, col)
+        if idx > 0 and lt < 0.5:
+            shock(ctx, lt, col)
+    ring(ctx, s, p)
     k = te if mode == "free" else max(0.0, min(1.0, (t - tl["in_at"]) / (hold0 - tl["in_at"])))
-    head(ctx, s, t, mode, k)
+    K.glow(ctx, CX, CY, 300, face_colour(s) if mode == "hold" else R.SKIN, 0.35)
+    head(ctx, s, t, mode, k, p)
     if mode == "free":
         confetti(ctx, te)
     im = R.to_pil(surf)
@@ -279,34 +380,34 @@ def draw(tl, t):
     K.pill(d, 118, SERIES)
     ring_labels(d, s)
     if mode == "ready":
-        R.ctext(d, 200, "HOLD YOUR BREATH", R.ANTON, 140, R.WHITE)
-        R.ctext(d, 366, "FIND YOUR RANK", R.ANTON, 110, R.ACC)
+        glow_text(im, 200, "HOLD YOUR BREATH", 140, R.WHITE)
+        glow_text(im, 366, "FIND YOUR RANK", 110, R.ACC)
         if t < tl["in_at"]:
-            big(d, 1390, "GET READY", 120, R.WHITE)
+            big(im, d, 1390, "GET READY", 120, R.WHITE)
         elif t < tl["c3"]:
-            big(d, 1390, "DEEP BREATH IN", 120, R.WHITE)
+            big(im, d, 1390, "DEEP BREATH IN", 120, R.WHITE)
         else:
-            big(d, 1420, str(3 - min(2, int((t - tl["c3"]) / tl["step"]))), 230, R.ACC)
+            big(im, d, 1420, str(3 - min(2, int((t - tl["c3"]) / tl["step"]))), 230, R.ACC)
         R.ctext(d, 1500, "Sitting down only. Never in water.", R.POP, 36, R.DIM)
     elif mode == "hold":
         if s < 1.3:
-            R.ctext(d, 220, "HOLD!", R.ANTON, 190, R.WHITE)
+            glow_text(im, 220, "HOLD!", 190, R.WHITE)
         else:
             R.ctext(d, 196, "YOUR RANK", R.POP, 38, R.DIM)
-            R.ctext(d, 232 - (1 - R.ease(lt / 0.16)) * 30 * (idx > 0), name, R.ANTON, 150, col)
+            glow_text(im, 232 - (1 - R.ease(lt / 0.16)) * 30 * (idx > 0), name, 150, col)
             if idx < 6 and 2.0 <= lt < 8.5:
                 R.ctext(d, 424, RANKS[idx][3], R.POP, 48, R.WHITE)
-        big(d, 1400, "%.1f" % s, 190, R.WHITE, template="00.0" if s >= 10 else "0.0", suffix="s")
+        big(im, d, 1400, "%.1f" % s, 190, R.WHITE, template="00.0" if s >= 10 else "0.0", suffix="s")
         nxt = RANKS[idx + 1]
         parts_line(d, 1425, [("NEXT ", R.DIM), (nxt[1], nxt[2]), (" in %ds" % math.ceil(nxt[0] - s), R.WHITE)], 44)
         R.ctext(d, 1500, "Gave up? That's your rank. Comment it.", R.POP, 36, R.DIM)
     else:
         if te < 1.3:
-            R.ctext(d, 220, "BREATHE!", R.ANTON, 190, R.WHITE)
+            glow_text(im, 220, "BREATHE!", 190, R.WHITE)
         else:
-            R.ctext(d, 210, "COMMENT YOUR RANK", R.ANTON, 130, R.WHITE)
+            glow_text(im, 210, "COMMENT YOUR RANK", 130, R.WHITE)
             R.ctext(d, 400, "Send this to a mate. Who lasts longer?", R.POP, 46, R.WHITE)
-        big(d, 1390, "60.0", 190, col, suffix="s")
+        big(im, d, 1390, "60.0", 190, col, suffix="s")
         if te > 0.5:
             d.rounded_rectangle([130, 1440, 950, 1524], 20, fill=R.ACC)
             R.box_text(d, 1440, 84, NEXT, R.ANTON, 60, R.BG, 760)
@@ -324,13 +425,11 @@ def build_audio(tl, total):
     music, sfx, vo = np.zeros(n), np.zeros(n), np.zeros(n)
     hold0, lens = tl["hold0"], tl["vo"]
     end0 = hold0 + HOLD
-    t = hold0 + 0.4                                 # heartbeat that speeds up
-    while t < end0 - 0.2:
-        k = (t - hold0) / HOLD
+    for bt in BEATS:                                # heartbeat that speeds up
+        k = bt / HOLD
         per = 60 / R.lerp(58, 132, k ** 1.2)
-        M.put(music, thump(58), t, 0.55 + 0.45 * k)
-        M.put(music, thump(48), t + per * 0.28, 0.4 + 0.3 * k)
-        t += per
+        M.put(music, thump(58), hold0 + bt, 0.55 + 0.45 * k)
+        M.put(music, thump(48), hold0 + bt + per * 0.28, 0.4 + 0.3 * k)
     td = M.tv(HOLD)                                 # rising drone
     k = td / HOLD
     ph = 2 * np.pi * np.cumsum(55 * 2 ** k) / SR
