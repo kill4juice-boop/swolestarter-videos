@@ -4,6 +4,7 @@
 #   levels     = Push-Up Levels 1-10
 #   ranks      = Rank Check #1: push-up ranks
 #   lung       = Lung Rank Check: hold your breath
+#   story      = 15 s story teaser cut from videos/lung-rank-check.mp4
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -34,6 +35,12 @@ for job in $JOBS; do
     lung)
       (cd render && python lung.py vo && python lung.py render)
       cp render/out_lung/lung-rank-check.mp4 videos/lung-rank-check.mp4
+      ;;
+    story)
+      ffmpeg -v error -y -i videos/lung-rank-check.mp4 -t 15 \
+        -vf "drawbox=x=90:y=1590:w=900:h=130:color=0xFF4D2E@1:t=fill,drawtext=fontfile=$FONT_DIR/Anton-Regular.ttf:text='FULL VIDEO ON MY PAGE':fontsize=84:fontcolor=0x0B0F1E:x=(w-text_w)/2:y=1610" \
+        -c:v libx264 -crf 20 -preset veryfast -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart videos/lung-story.tmp.mp4
+      mv videos/lung-story.tmp.mp4 videos/lung-story.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
