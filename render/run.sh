@@ -13,6 +13,8 @@
 #   birthmonth = Your Birth Month = Your Workout
 #   squad      = Squad Ranks: every group chat has these 5
 #   slot       = Punishment Slot: pause it, that's your punishment
+#   ptimer2    = Reaction Rank Check part 2: pause at exactly 7.77, the timer speeds up
+#   ptimer2plain = first cut of part 2 (Pillow only, ticking soundtrack), kept as a fallback
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -82,6 +84,14 @@ for job in $JOBS; do
     slot)
       (cd render && python slot.py vo && python slot.py render)
       cp render/out_slot/punishment-slot.mp4 videos/punishment-slot.mp4
+      ;;
+    ptimer2)
+      (cd render && python ptimer2.py vo && python ptimer2.py render)
+      cp render/out_ptimer2/pause-777.mp4 videos/pause-777.mp4
+      ;;
+    ptimer2plain)
+      (cd render && python ptimer2_plain.py render)
+      cp render/out_ptimer2_plain/pause-777-plain.mp4 videos/pause-777-plain.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
