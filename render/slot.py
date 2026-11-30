@@ -36,7 +36,8 @@ REST_AT = 147                                    # REST DAY shows on frames 147 
 LINES = ["Pause it. That's your punishment tonight.", "There's one rest day in there. Find it.",
          "Then make your mate do it too.", "A hundred. Good luck.", "Comment what you got."]
 MSGS = [("Comment what you got", "\U0001F447", R.WHITE), ("Send this to a mate", "\U0001F608", T.GOLD),
-        ("Follow for Part 2", "\U0001F440", R.WHITE)]
+        ("Follow for Part 3", "\U0001F440", R.WHITE)]
+PILL = "PAUSE CHALLENGE · PART 2"
 PANEL = (90, 560, 990, 900)
 
 
@@ -183,6 +184,7 @@ def draw(tl, f):
         ctx.restore()
     im = R.to_pil(surf)
     d = ImageDraw.Draw(im)
+    K.pill(d, 118, PILL)
     if t >= end0:
         R.ctext(d, 150 + (1 - R.ease((t - end0) / 0.15)) * 60, "COMMENT", R.ANTON, 170, R.WHITE)
         d.rectangle([90, 365, 990, 500], fill=T.GOLD)
@@ -213,6 +215,7 @@ def end_scene(tl, te, t):
     ctx.restore()
     im = R.to_pil(surf)
     d = ImageDraw.Draw(im)
+    K.pill(d, 118, PILL)
     R.ctext(d, 180 + (1 - R.ease(te / 0.2)) * 90, "COMMENT", R.ANTON, 180, R.WHITE)
     if te > 0.2:
         k = R.ease((te - 0.2) / 0.2)
