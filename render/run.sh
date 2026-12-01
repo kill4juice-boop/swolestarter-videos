@@ -18,6 +18,7 @@
 #   day30      = Day 1 vs Day 30: opener for the 30-day pull-up challenge (deep narrator, loops)
 #   crown      = Focus Rank Check: follow the crown (three guys swap places, 3 rounds)
 #   focus      = Focus Test part 1: count the real push-ups while a gorilla walks past behind him
+#   bleep      = School PE: the bleep test (the class drops out level by level)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -112,6 +113,10 @@ for job in $JOBS; do
     focus)
       (cd render && python focus.py vo && python focus.py render)
       cp render/out_focus/focus-test-1.mp4 videos/focus-test-1.mp4
+      ;;
+    bleep)
+      (cd render && python bleep.py vo && python bleep.py render)
+      cp render/out_bleep/bleep-test.mp4 videos/bleep-test.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
