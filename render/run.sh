@@ -19,6 +19,7 @@
 #   crown      = Focus Rank Check: follow the crown (three guys swap places, 3 rounds)
 #   focus      = Focus Test part 1: count the real push-ups while a gorilla walks past behind him
 #   bleep      = School PE: the bleep test (the class drops out level by level)
+#   ptimer3    = Reaction Rank Check part 3: pause at exactly 3.33, the timer cheats
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -117,6 +118,10 @@ for job in $JOBS; do
     bleep)
       (cd render && python bleep.py vo && python bleep.py render)
       cp render/out_bleep/bleep-test.mp4 videos/bleep-test.mp4
+      ;;
+    ptimer3)
+      (cd render && python ptimer3.py vo && python ptimer3.py render)
+      cp render/out_ptimer3/pause-333.mp4 videos/pause-333.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
