@@ -16,6 +16,7 @@
 #   ptimer2    = Reaction Rank Check part 2: pause at exactly 7.77, the timer speeds up
 #   ptimer2plain = first cut of part 2 (Pillow only, ticking soundtrack), kept as a fallback
 #   day30      = Day 1 vs Day 30: opener for the 30-day pull-up challenge (deep narrator, loops)
+#   crown      = Focus Rank Check: follow the crown (three guys swap places, 3 rounds)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -102,6 +103,10 @@ for job in $JOBS; do
       (cd render/out_day30 && python ../day30_vo.py && python ../day30_audio.py && python ../day30_make.py)
       cp render/out_day30/day1-vs-day30.mp4 videos/day1-vs-day30.mp4
       cp render/out_day30/day1-vs-day30-cover.jpg videos/day1-vs-day30-cover.jpg
+      ;;
+    crown)
+      (cd render && python crown.py vo && python crown.py render)
+      cp render/out_crown/follow-the-crown.mp4 videos/follow-the-crown.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
