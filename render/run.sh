@@ -15,6 +15,7 @@
 #   slot       = Punishment Slot: pause it, that's your punishment
 #   ptimer2    = Reaction Rank Check part 2: pause at exactly 7.77, the timer speeds up
 #   ptimer2plain = first cut of part 2 (Pillow only, ticking soundtrack), kept as a fallback
+#   day30      = Day 1 vs Day 30: opener for the 30-day pull-up challenge (deep narrator, loops)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -92,6 +93,15 @@ for job in $JOBS; do
     ptimer2plain)
       (cd render && python ptimer2_plain.py render)
       cp render/out_ptimer2_plain/pause-777-plain.mp4 videos/pause-777-plain.mp4
+      ;;
+    day30)
+      sudo apt-get install -y libegl1 libgl1 libfontconfig1
+      pip install skia-python
+      curl -sSfL -o render/tts/kokoro-full.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+      mkdir -p render/out_day30
+      (cd render/out_day30 && python ../day30_vo.py && python ../day30_audio.py && python ../day30_make.py)
+      cp render/out_day30/day1-vs-day30.mp4 videos/day1-vs-day30.mp4
+      cp render/out_day30/day1-vs-day30-cover.jpg videos/day1-vs-day30-cover.jpg
       ;;
     *) echo "unknown job: $job" ;;
   esac
