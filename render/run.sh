@@ -17,6 +17,7 @@
 #   ptimer2plain = first cut of part 2 (Pillow only, ticking soundtrack), kept as a fallback
 #   day30      = Day 1 vs Day 30: opener for the 30-day pull-up challenge (deep narrator, loops)
 #   crown      = Focus Rank Check: follow the crown (three guys swap places, 3 rounds)
+#   focus      = Focus Test part 1: count the real push-ups while a gorilla walks past behind him
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -107,6 +108,10 @@ for job in $JOBS; do
     crown)
       (cd render && python crown.py vo && python crown.py render)
       cp render/out_crown/follow-the-crown.mp4 videos/follow-the-crown.mp4
+      ;;
+    focus)
+      (cd render && python focus.py vo && python focus.py render)
+      cp render/out_focus/focus-test-1.mp4 videos/focus-test-1.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
