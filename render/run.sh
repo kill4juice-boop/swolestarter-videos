@@ -22,6 +22,7 @@
 #   ptimer3    = Reaction Rank Check part 3: pause at exactly 3.33, the timer cheats
 #   pausegame  = Pause Game: fit the red outline, 3 levels + follow end card
 #   facts      = Body Facts #1: 5 body facts that sound fake (voiceover)
+#   crowncatch2 = Crown Catch Day 2 remake: pause at exactly 9.99, same engine as ptimer2
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -144,6 +145,10 @@ for job in $JOBS; do
       done
       (cd render && OUT_DIR=out_facts EMOJI_DIR="$PWD/emoji" python factvid.py vo && OUT_DIR=out_facts EMOJI_DIR="$PWD/emoji" python factvid.py render)
       cp render/out_facts/body-facts.mp4 videos/body-facts.mp4
+      ;;
+    crowncatch2)
+      (cd render && python crowncatch2.py vo && python crowncatch2.py render)
+      cp render/out_crowncatch2/crown-catch-day2.mp4 videos/crown-catch-day2.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
