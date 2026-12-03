@@ -21,6 +21,7 @@
 #   bleep      = School PE: the bleep test (the class drops out level by level)
 #   ptimer3    = Reaction Rank Check part 3: pause at exactly 3.33, the timer cheats
 #   pausegame  = Pause Game: fit the red outline, 3 levels + follow end card
+#   facts      = Body Facts #1: 5 body facts that sound fake (voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -133,6 +134,16 @@ for job in $JOBS; do
       done
       (cd render && OUT_DIR=out_pausegame EMOJI_DIR="$PWD/emoji" python pausegame.py swolestarter)
       cp render/out_pausegame/swolestarter.mp4 videos/pause-outline-levels.mp4
+      ;;
+    facts)
+      pip install opencv-python-headless cairosvg
+      curl -sSfL -o render/fonts/Montserrat-Variable.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
+      mkdir -p render/emoji
+      for e in 1f92f 1f440 1f633 2600 1f442 1f680 1f447 1f319; do
+        curl -sSfL -o "render/emoji/$e.svg" "https://raw.githubusercontent.com/jdecked/twemoji/main/assets/svg/$e.svg"
+      done
+      (cd render && OUT_DIR=out_facts EMOJI_DIR="$PWD/emoji" python factvid.py vo && OUT_DIR=out_facts EMOJI_DIR="$PWD/emoji" python factvid.py render)
+      cp render/out_facts/body-facts.mp4 videos/body-facts.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
