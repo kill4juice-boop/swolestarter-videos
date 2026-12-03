@@ -20,6 +20,7 @@
 #   focus      = Focus Test part 1: count the real push-ups while a gorilla walks past behind him
 #   bleep      = School PE: the bleep test (the class drops out level by level)
 #   ptimer3    = Reaction Rank Check part 3: pause at exactly 3.33, the timer cheats
+#   pausegame  = Pause Game: fit the red outline, 3 levels + follow end card
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -122,6 +123,16 @@ for job in $JOBS; do
     ptimer3)
       (cd render && python ptimer3.py vo && python ptimer3.py render)
       cp render/out_ptimer3/pause-333.mp4 videos/pause-333.mp4
+      ;;
+    pausegame)
+      pip install opencv-python-headless cairosvg
+      curl -sSfL -o render/fonts/Montserrat-Variable.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
+      mkdir -p render/emoji
+      for e in 1f629 1f4aa 1f9e0 1f64f 1f525 1f3c6 26a1 1f480 1f92f 1f602 1f440 1f608 2705 1f447; do
+        curl -sSfL -o "render/emoji/$e.svg" "https://raw.githubusercontent.com/jdecked/twemoji/main/assets/svg/$e.svg"
+      done
+      (cd render && OUT_DIR=out_pausegame EMOJI_DIR="$PWD/emoji" python pausegame.py swolestarter)
+      cp render/out_pausegame/swolestarter.mp4 videos/pause-outline-levels.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
