@@ -27,6 +27,7 @@
 #   reflex     = Swole Reflex Test: pause when the gym lights go out (A clean, B fake-out)
 #   ninja3     = ninja2 recut fast (render/ninja3.patch applied to ninja2.py): slash hook, ~26 s, loops
 #   hidetimer  = Reaction Rank Check part 5: pause at exactly 5.00, the timer hides at 2.00 (headless Chromium)
+#   focus3     = Focus Rank Check #3: count the push-ups, 8 ranks 1.0x-4.0x, crown flies past (headless Chromium)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -182,6 +183,9 @@ for job in $JOBS; do
       ;;
     hidetimer)
       bash render/hidetimer.sh
+      ;;
+    focus3)
+      bash render/focus3.sh
       ;;
     *) echo "unknown job: $job" ;;
   esac
