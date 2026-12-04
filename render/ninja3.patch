@@ -1,0 +1,308 @@
+--- ninja3.py
++++ ninja3.py
+@@ -1,7 +1,8 @@
+-"""swolestarter: "10 habits that turn you into a NINJA", version 2.
+-The orange character acts out every habit, earns one piece of (original) ninja gear per habit,
+-then powers up and transforms at #10. Cuts, unlocks and the final slash all land on the beat.
+-usage: python ninja2.py vo | preview 30,200,... | render
++"""swolestarter: "Only 1% can do all 10" ninja habits, version 3 (fast cut, about 23 s).
++Opens on the finished ninja slashing the screen, then the orange character acts out each habit in
++about 1.6 s, earns one piece of (original) ninja gear per habit and transforms at #10.
++The ending loops straight back into the opening slash.
++usage: python ninja3.py vo | preview 30,200,... | render
+ """
+ import json, math, os, re, subprocess, sys, wave
+ import numpy as np, cairo, cv2
+@@ -10,9 +11,9 @@
+ 
+ W, H, FPS = P.W, P.H, P.FPS
+ HERE = os.path.dirname(os.path.abspath(__file__))
+-OUT = os.environ.get("OUT_DIR", os.path.join(HERE, "out_ninja2"))
++OUT = os.environ.get("OUT_DIR", os.path.join(HERE, "out_ninja3"))
+ TTS = os.environ.get("TTS_DIR", os.path.join(HERE, "tts"))
+-VOICE, SPEED = "bm_lewis", 1.25
++VOICE, SPEED = "bm_lewis", 1.3
+ BPM = 128.0
+ BEAT = 60.0 / BPM
+ GY = 1500                       # ground line
+@@ -27,21 +28,21 @@
+ fs, limb, ellipse, poly, setc = P.fs, P.limb, P.ellipse, P.poly, P.setc
+ SK, SK_D, OUTC, LW = P.SK, P.SK_D, P.OUT, P.LW
+ 
+-HOOK = "Ten habits that turn you into a ninja. Count how many you already do."
++HOOK = "Only one percent can do all ten."
+ # (number word, instruction: spoken and shown, "|" = line break on screen, skill, gear key, gear label)
+ HABITS = [
+     ("One.", "Brush your teeth|on one leg.", "BALANCE", "headband", "HEADBAND"),
+-    ("Two.", "Sit in a deep squat|for two minutes.", "MOBILITY", "pants", "NINJA PANTS"),
++    ("Two.", "Deep squat|for two minutes.", "MOBILITY", "pants", "NINJA PANTS"),
+     ("Three.", "Take the stairs|without a sound.", "STEALTH", "boots", "SILENT BOOTS"),
+-    ("Four.", "Hang from a bar|for a full minute.", "GRIP", "gloves", "GLOVES"),
+-    ("Five.", "Bounce a ball off a wall.|Catch it one-handed.", "REFLEXES", "wraps", "ARM WRAPS"),
+-    ("Six.", "Breathe out twice as long|as you breathe in.", "CALM", "gi", "NINJA GI"),
+-    ("Seven.", "Memorise ten things|in every room.", "AWARENESS", "mask", "MASK"),
++    ("Four.", "Hang from a bar|for a minute.", "GRIP", "gloves", "GLOVES"),
++    ("Five.", "Catch a ball|one-handed.", "REFLEXES", "wraps", "ARM WRAPS"),
++    ("Six.", "Breathe out|twice as long.", "CALM", "gi", "NINJA GI"),
++    ("Seven.", "Memorise every|room you walk in.", "AWARENESS", "mask", "MASK"),
+     ("Eight.", "Ten sprints.|Ten seconds each.", "SPEED", "sash", "RED SASH"),
+     ("Nine.", "Stretch your hips|every night.", "FLEXIBILITY", "katana", "KATANA"),
+-    ("Ten.", "Train when|nobody is watching.", "DISCIPLINE", "final", "NINJA MODE"),
++    ("Ten.", "Train when|nobody's watching.", "DISCIPLINE", "final", "NINJA MODE"),
+ ]
+-END = "How many do you already do? Comment your score. Follow to unlock ninja mode."
++END = "What's your score? Comment it below."
+ ALL = tuple(h[3] for h in HABITS)
+ 
+ 
+@@ -83,7 +84,7 @@
+     info = dict(hook=say("hook", HOOK), end=say("end", END), habits=[])
+     for i in range(1, 11):
+         h = HABITS[i - 1]
+-        info["habits"].append(dict(num=say(f"{i}n", h[0]), inst=say(f"{i}i", h[1].replace("|", " "))))
++        info["habits"].append(dict(inst=say(f"{i}i", h[1].replace("|", " "))))
+     json.dump(info, open(f"{OUT}/vo.json", "w"))
+ 
+ 
+@@ -120,25 +121,24 @@
+     info = json.load(open(f"{OUT}/vo.json"))
+     segs, t = [], 0.0
+     v = info["hook"]["len"]
+-    _, st, _ = sentence_times(HOOK, v, info["hook"]["gaps"])
+     d = q(v + 0.15)
+-    segs.append(dict(kind="hook", i=0, start=t, dur=d, t2=st[1])); t += d
++    segs.append(dict(kind="hook", i=0, start=t, dur=d, t2=0.86)); t += d
+     for k in range(1, 11):
+         hv = info["habits"][k - 1]
+-        ti = max(BEAT, hv["num"]["len"] + 0.02)          # the instruction starts one beat after the number
++        ti = 0.04                                        # straight in: the number is on screen, not spoken
+         v = hv["inst"]["len"]
+         text_ = HABITS[k - 1][1].replace("|", " ")
+         sents, st, en = sentence_times(text_, v, hv["inst"]["gaps"])
+         words, spans = [], []
+         for s_, a, b in zip(sents, st, en):
+             ws = s_.split(); words += ws; spans += word_spans(ws, ti + a, ti + b)
+-        tu = q(ti + v + 0.08)                            # the gear lands on this beat
+-        d = tu + BEAT if k < 10 else tu
++        tu = max(3 * BEAT, q(ti + v + 0.06))             # the gear lands on this beat
++        d = tu + BEAT / 2 if k < 10 else tu
+         segs.append(dict(kind="habit", i=k, start=t, dur=d, ti=ti, tu=tu, words=words, spans=spans)); t += d
+-    segs.append(dict(kind="xform", i=11, start=t, dur=6 * BEAT)); t += 6 * BEAT
++    segs.append(dict(kind="xform", i=11, start=t, dur=5 * BEAT)); t += 5 * BEAT
+     v = info["end"]["len"]
+     _, st, _ = sentence_times(END, v, info["end"]["gaps"])
+-    d = q(v + 1.1)
++    d = q(v + 0.7)
+     segs.append(dict(kind="end", i=12, start=t, dur=d, st=st)); t += d
+     return segs, t
+ 
+@@ -652,21 +652,31 @@
+ 
+ 
+ def sc_hook(lt, sg, t):
+-    if lt < 0.85:                                        # open on where this is going
++    if lt < 0.85:                                        # open mid-slash on the finished ninja
+         u = lt
+-        pz = base_pose(b=3 * math.sin(t * 9), kneeL=(-70, -100), ankL=(-72, -48), kneeR=(70, -100), ankR=(72, -48),
+-                       elL=(-190, -392), fiL=(-176, -505), elR=(190, -392), fiR=(176, -505), brow=1.0)
++        wide = dict(kneeL=(-70, -100), ankL=(-72, -48), kneeR=(70, -100), ankR=(72, -48))
++        if lt < HOOK_SLASH:
++            pz = base_pose(dx=6, elR=(188, -402), fiR=(216, -512), brow=1.0, sword=dict(side=1, ang=-1.15), **wide)
++        else:
++            pz = base_pose(dx=-8, b=10, elR=(98, -318), fiR=(-30, -262), brow=1.0, sword=dict(side=1, ang=2.45), **wide)
+ 
+         def behind(ctx):
+-            rays(ctx, 540, GY - 340, t, "FFD84A", 0.10)
++            rays(ctx, 540, GY - 340, t, "FFD84A", 0.12)
+ 
+         def front(ctx, m2w):
+-            paint(ctx, pill("hk3", [("YOU, AFTER #10", BLACK), ("emoji", "1f440")], 40, GOLD, txt=BLACK), 285, 832, rot=-0.12)
++            v = lt - HOOK_SLASH
++            if 0 <= v < 0.35:
++                cx, cy = m2w((0, -330))
++                a = 1 - v / 0.35
++                for dl, c in ((52, hx("FF2A44", 0.6 * a)), (30, hx("FFFFFF", 0.95 * a))):
++                    ctx.new_path(); ctx.arc(cx, cy, 430, -1.25, 2.55)
++                    ctx.arc_negative(cx - dl * math.cos(0.65), cy - dl * math.sin(0.65), 430 - dl, 2.55, -1.25)
++                    ctx.close_path(); setc(ctx, c); ctx.fill()
+ 
+-        return stage(pz, gear=ALL, s=0.95 * (1 + 0.14 * (1 - ease(u / 0.2))), aura=1.0, behind=behind, front=front)
++        return stage(pz, gear=ALL, s=1.12 + 0.12 * (1 - ease(u / 0.25)), aura=1.0, behind=behind, front=front)
+     u = lt - 0.85
+     bob = 5 * math.sin(2 * PI * 1.5 * lt)
+-    if u < 0.9:                                          # back to normal: stares at his hands
++    if u < 0.5:                                          # back to normal: stares at his hands
+         pz = base_pose(b=bob, eyes="wide", look=(0, 7), mouth="o", brow=0.0,
+                        elL=(-150, -318), fiL=(-92, -400), elR=(150, -318), fiR=(92, -400))
+     else:
+@@ -674,8 +684,8 @@
+         pz = base_pose(b=bob, mouth="smile", elL=(-168, -292), fiL=(-110, -234), elR=(170, -372), fiR=(214 + 22 * w, -474))
+ 
+     def front(ctx, m2w):
+-        if u < 0.9:
+-            k = ease(u / 0.12) * (1 - ease((u - 0.7) / 0.2))
++        if u < 0.5:
++            k = ease(u / 0.1) * (1 - ease((u - 0.38) / 0.12))
+             paint(ctx, text("q", [[("?", YEL)]], 150), 735, GY - 630, k=0.5 + 0.5 * k, alpha=k, rot=0.2)
+ 
+     return stage(pz, gear=(), s=0.95, front=front)
+@@ -809,9 +819,9 @@
+ 
+ def sc_ball(lt, sg, t):
+     tu = sg["tu"]
+-    Pd = tu / 3.0
++    Pd = tu / 2.0
+     live = lt < tu
+-    c = min(2, int(lt / Pd))
++    c = min(1, int(lt / Pd))
+     u = (lt - c * Pd) / Pd if live else 1.0
+     sd = 1 if c % 2 == 0 else -1
+     r = ease((u - 0.2) / 0.25) if u < 0.5 else 1.0 if u < 0.62 else 1 - ease((u - 0.62) / 0.2)
+@@ -961,8 +971,8 @@
+ 
+ def sc_split(lt, sg, t):
+     tu = sg["tu"]
+-    d = ease(lt / 1.0) * (1 - ease((lt - tu) / 0.16))
+-    hold = lt > 1.0 and d > 0.5
++    d = ease(lt / 0.45) * (1 - ease((lt - tu) / 0.16))
++    hold = lt > 0.45 and d > 0.5
+     b = 94 * d + (2.2 * math.sin(2 * PI * 13 * lt) if hold else 0)
+ 
+     def leg(s_):
+@@ -1081,6 +1091,7 @@
+ SC = {1: sc_balance, 2: sc_squat, 3: sc_stairs, 4: sc_hang, 5: sc_ball, 6: sc_calm, 7: sc_aware, 8: sc_sprint,
+       9: sc_split, 10: sc_alone}
+ CUT_A, CUT_B = (1140.0, 560.0), (-60.0, 1340.0)        # the line the sword leaves across the screen
++HOOK_SLASH = 0.12                                      # the opening cut, before anyone can swipe
+ 
+ 
+ # ---------- build ----------
+@@ -1125,7 +1136,9 @@
+         bursts.append((TU[k] - 0.04, x, y, 0.9, 10, k, 1.0))
+     bursts.append((TU[10] - 0.05, 540, GY - 360, 1.0, 28, 99, 1.8))
+     bursts.append((0.81, 540, GY - 320, 0.9, 12, 42, 1.1))
+-    flashes = [(TU[k], 0.22, 0.12) for k in range(1, 10)] + [(TU[10], 1.0, 0.22), (T_SLASH, 0.6, 0.10), (0.83, 0.4, 0.10)]
++    flashes = [(TU[k], 0.22, 0.12) for k in range(1, 10)] + [(TU[10], 1.0, 0.22), (T_SLASH, 0.6, 0.10), (0.83, 0.4, 0.10),
++                                                              (HOOK_SLASH, 0.4, 0.08)]
++    SLASHES = (HOOK_SLASH, T_SLASH)
+     yy, xx = np.mgrid[0:H, 0:W]
+     upper = ((CUT_B[0] - CUT_A[0]) * (yy - CUT_A[1]) - (CUT_B[1] - CUT_A[1]) * (xx - CUT_A[0])) > 0
+     cl = math.hypot(CUT_A[0] - CUT_B[0], CUT_A[1] - CUT_B[1])
+@@ -1143,6 +1156,8 @@
+         ctx.save(); ctx.translate(540, 300); ctx.scale(1 + 0.10 * pop, 1 + 0.10 * pop); ctx.translate(-540, -250)
+         paint(ctx, text(("m", n), [[("NINJA MODE", WHITE), (f"  {n * 10}%", YEL if gold else RED)]], 46), 566, 208)
+         paint(ctx, emoji("1f977", 62), 192, 258)
++        if not gold:
++            paint(ctx, emoji("1f512", 50), 930, 258)
+         for k in range(10):
+             rounded(ctx, 240 + k * 66, 244, 58, 28, 8)
+             setc(ctx, (hx("FFD400") if gold else hx("FF2A44")) if k < n else hx("FFFFFF", 0.16)); ctx.fill()
+@@ -1169,9 +1184,10 @@
+             if 0 <= d < 0.28:
+                 a = (18 if k == 10 else 9) * (1 - d / 0.28)
+                 shx += a * math.sin(d * 95); shy += a * math.cos(d * 78)
+-        d = t - T_SLASH
+-        if 0 <= d < 0.25:
+-            shx += 14 * (1 - d / 0.25) * math.sin(d * 99); shy += 14 * (1 - d / 0.25) * math.cos(d * 81)
++        for ts in SLASHES:
++            d = t - ts
++            if 0 <= d < 0.25:
++                shx += 14 * (1 - d / 0.25) * math.sin(d * 99); shy += 14 * (1 - d / 0.25) * math.cos(d * 81)
+         sk = st.get("shake", 0.0)
+         shx += sk * math.sin(t * 97); shy += sk * math.cos(t * 83)
+         ctx.save(); ctx.translate(540 + shx, 1100 + shy); ctx.scale(z, z); ctx.translate(-540, -1100)
+@@ -1214,13 +1230,14 @@
+         if kind != "hook":
+             draw_meter(ctx, n, t)
+         if kind == "hook":
+-            paint(ctx, text("hk1", [[("10 HABITS", RED), (" THAT", WHITE)], [("TURN YOU INTO", WHITE)],
+-                                    [("A NINJA", YEL), ("emoji", "1f977")]], 104), 540, 478)
+-            d = lt - sg["t2"] - 0.06
++            k = ease(lt / 0.1)
++            paint(ctx, text("hk1", [[("ONLY ", WHITE), ("1%", RED), (" CAN", WHITE)], [("DO ALL 10", YEL), ("emoji", "1f977")]], 132),
++                  540, 470, k=1.06 - 0.06 * k)
++            d = lt - sg["t2"] - 0.04
+             if d >= 0:
+-                k = ease(d / 0.12)
+-                paint(ctx, pill("hk2", [("COUNT HOW MANY YOU ALREADY DO", BLACK), ("emoji", "2705")], 36, GOLD, txt=BLACK),
+-                      540, 760, k=0.7 + 0.3 * k, alpha=k)
++                k = ease(d / 0.1)
++                paint(ctx, pill("hk2", [("COUNT YOURS", BLACK), ("emoji", "1f447")], 52, GOLD, txt=BLACK),
++                      540, 690, k=0.7 + 0.3 * k, alpha=k)
+         elif kind == "habit" or (kind == "xform" and lt < 2 * BEAT):
+             i = sg["i"] if kind == "habit" else 10
+             hs = segs[i]
+@@ -1239,9 +1256,9 @@
+             paint(ctx, text("nm", [[("NINJA MODE", YEL)], [("UNLOCKED", WHITE), ("emoji", "1f977")]], 128), 540, 530, k=1.5 - 0.5 * k, alpha=k)
+         if kind == "end":
+             k = ease(lt / 0.14)
+-            paint(ctx, text("e1", [[("HOW MANY DO ", WHITE), ("YOU", YEL), (" DO?", WHITE)]], 84), 540, 432, k=1.3 - 0.3 * k)
++            paint(ctx, text("e1", [[("WHAT'S ", WHITE), ("YOUR", YEL), (" SCORE?", WHITE)]], 92), 540, 432, k=1.3 - 0.3 * k)
+             for ci, (lab, fill, tc, x, y) in enumerate(chips):
+-                d = lt - 0.25 - ci * 0.14
++                d = lt - 0.12 - ci * 0.1
+                 if d >= 0:
+                     k = ease(d / 0.12)
+                     segs_ = [(lab, tc)] + ([("emoji", "1f977")] if ci == 3 else [])
+@@ -1250,7 +1267,7 @@
+             if d >= 0:
+                 k = 1 + 0.05 * math.sin(2 * PI * 1.6 * d)
+                 paint(ctx, pill("e2", [("COMMENT YOUR SCORE", BLACK), ("emoji", "1f4ac")], 50, GOLD, txt=BLACK), 540, 778, k=k * (0.7 + 0.3 * ease(d / 0.12)))
+-            d = lt - sg["st"][2] - 0.06
++            d = lt - sg["st"][1] - 0.3
+             if d >= 0:
+                 paint(ctx, text("e3", [[("FOLLOW", YEL), (" TO UNLOCK", WHITE)], [("NINJA MODE", WHITE), ("emoji", "1f977")]], 60), 540, 1562,
+                       k=0.8 + 0.2 * ease(d / 0.12), alpha=ease(d / 0.1))
+@@ -1261,7 +1278,7 @@
+                 tag = pill(("u", k_), [("+ " + HABITS[k_ - 1][4], BLACK)], 50, GOLD, txt=BLACK)
+                 paint(ctx, tag, max(262, 84 + tag.get_width() / 2), GY - 230 - 34 * ease(d / 0.2),
+                       k=0.7 + 0.3 * ease(d / 0.1), alpha=al, rot=-0.10)
+-        d = t - T_SLASH
++        d = min((t - ts for ts in SLASHES if t >= ts), default=-1.0)
+         if 0 <= d < 0.45:                                # the cut hangs in the air
+             a = 1 - d / 0.45
+             ctx.set_line_cap(ROUND)
+@@ -1291,12 +1308,12 @@
+     assert p.wait() == 0
+     os.replace(tmp, f"{OUT}/video.mp4")
+     build_audio(segs, total / FPS, TU, T_SLASH)
+-    tmp2 = f"{OUT}/ninja-habits-v2.tmp.mp4"
++    tmp2 = f"{OUT}/ninja-habits-v3.tmp.mp4"
+     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{OUT}/video.mp4", "-i", f"{OUT}/audio.wav",
+                     "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+                     "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-shortest", "-movflags", "+faststart", tmp2], check=True)
+-    os.replace(tmp2, f"{OUT}/ninja-habits-v2.mp4")
+-    print("done", f"{OUT}/ninja-habits-v2.mp4", "%.1fs" % (total / FPS))
++    os.replace(tmp2, f"{OUT}/ninja-habits-v3.mp4")
++    print("done", f"{OUT}/ninja-habits-v3.mp4", "%.1fs" % (total / FPS))
+ 
+ 
+ # ---------- sound: dark cowbell beat, a hit on every unlock, voice on top ----------
+@@ -1350,15 +1367,16 @@
+         M.put(sfx, M.ding(M.hz(3 + k_)), TU[k_], 0.7)
+         M.put(sfx, M.sparkle(M.hz(3 + k_)), TU[k_] + 0.04, 0.5)
+     s5 = segs[5]
+-    for c in range(3):                                   # the ball slapping into his hand
+-        M.put(sfx, M.pop(), s5["start"] + (c + 0.5) * s5["tu"] / 3.0, 1.0)
++    for c in range(2):                                   # the ball slapping into his hand
++        M.put(sfx, M.pop(), s5["start"] + (c + 0.55) * s5["tu"] / 2.0, 1.0)
+     s7 = segs[7]
+     for k_ in range(10):
+         M.put(sfx, M.pluck(M.hz(12 + k_), 0.12), s7["start"] + 0.18 + k_ * (s7["tu"] - 0.5) / 9.0, 0.5)
+     s8 = segs[8]
+     for k_ in range(10):
+         M.put(sfx, M.tick(), s8["start"] + k_ * s8["tu"] / 10.0, 0.7)
+-    M.put(sfx, M.impact(), 0.0, 0.8); M.put(sfx, M.sparkle(M.hz(15)), 0.03, 0.5); M.put(sfx, M.whoosh(0.2), 0.72, 0.6)
++    M.put(sfx, M.whoosh(0.12), 0.0, 0.9); M.put(sfx, M.impact(), HOOK_SLASH, 1.0); M.put(sfx, M.ding(M.hz(22)), HOOK_SLASH, 0.6)
++    M.put(sfx, M.whoosh(0.2), 0.72, 0.6)
+     M.put(music, M.riser(2 * BEAT), q0, 1.0)
+     M.put(sfx, M.k808(M.hz(-38), 0.9), q0, 0.7)
+     M.put(sfx, M.impact(), TU[10], 1.2); M.put(sfx, M.ding(M.hz(15)), TU[10], 0.8); M.put(sfx, M.sparkle(M.hz(15)), TU[10] + 0.05, 0.7)
+@@ -1377,7 +1395,6 @@
+     say("hook", segs[0]["start"] + 0.06)
+     say("end", segs[-1]["start"] + 0.06)
+     for s in segs[1:11]:
+-        say(f"{s['i']}n", s["start"] + 0.02)
+         say(f"{s['i']}i", s["start"] + s["ti"])
+     env = M.lp(np.abs(vo), 0.0015)
+     env = env / (env.max() + 1e-9)
