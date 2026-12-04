@@ -24,6 +24,7 @@
 #   facts      = Body Facts #1: 5 body facts that sound fake (voiceover)
 #   crowncatch2 = Crown Catch Day 2 remake: pause at exactly 9.99, same engine as ptimer2
 #   ninja2     = 10 habits that turn you into a NINJA: gear unlocks per habit, transformation at #10
+#   reflex     = Swole Reflex Test: pause when the gym lights go out (A clean, B fake-out)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -160,6 +161,9 @@ for job in $JOBS; do
       done
       (cd render && EMOJI_DIR="$PWD/emoji" python ninja2.py vo && EMOJI_DIR="$PWD/emoji" python ninja2.py render)
       cp render/out_ninja2/ninja-habits-v2.mp4 videos/ninja-habits-v2.mp4
+      ;;
+    reflex)
+      bash render/reflex.sh
       ;;
     *) echo "unknown job: $job" ;;
   esac
