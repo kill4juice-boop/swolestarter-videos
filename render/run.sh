@@ -26,6 +26,7 @@
 #   ninja2     = 10 habits that turn you into a NINJA: gear unlocks per habit, transformation at #10
 #   reflex     = Swole Reflex Test: pause when the gym lights go out (A clean, B fake-out)
 #   ninja3     = ninja2 recut fast (render/ninja3.patch applied to ninja2.py): slash hook, ~26 s, loops
+#   hidetimer  = Reaction Rank Check part 5: pause at exactly 5.00, the timer hides at 2.00 (headless Chromium)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -178,6 +179,9 @@ for job in $JOBS; do
       patch render/ninja3.py < render/ninja3.patch
       (cd render && EMOJI_DIR="$PWD/emoji" python ninja3.py vo && EMOJI_DIR="$PWD/emoji" python ninja3.py render)
       cp render/out_ninja3/ninja-habits-v3.mp4 videos/ninja-habits-v3.mp4
+      ;;
+    hidetimer)
+      bash render/hidetimer.sh
       ;;
     *) echo "unknown job: $job" ;;
   esac

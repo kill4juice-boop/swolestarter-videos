@@ -1,0 +1,245 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'AntonL';src:url('fonts/Anton-Regular.ttf');}
+@font-face{font-family:'PopL';src:url('fonts/Poppins-Bold.ttf');font-weight:700;}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W = 1080, H = 1920, FPS = 30;
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const ORANGE = '#F15A29', CREAM = '#F4EFE2', DARK = '#1C1C1F', YEL = '#F7C531', GOLD = '#FFC93C';
+const BODY = '#F38B2A', SHORTS = '#2B2E36';
+const HF = 'AntonL', SF = 'PopL';
+
+// ---------- timeline (frame based) ----------
+const HIDE_K = 61;    // first hidden frame (timer shows 02.00 on frame 60)
+const SHOW_K = 210;   // timer comes back at 07.00
+const END_K = 255;    // 8.5 s total, then loops
+const TARGET_H = 500; // 05.00 in hundredths
+const hund = k => Math.round(k * 100 / FPS);
+const fmt = h => { const s = Math.floor(h / 100), cs = h % 100; return String(s).padStart(2, '0') + '.' + String(cs).padStart(2, '0'); };
+const RANKS = [
+  {name:'NPC', col:'#A3A9B2', max:Infinity},
+  {name:'BRONZE', col:'#D58A4C', max:100},
+  {name:'SILVER', col:'#CDD5DF', max:60},
+  {name:'GOLD', col:'#F6C544', max:35},
+  {name:'PLATINUM', col:'#62E0CF', max:20},
+  {name:'DIAMOND', col:'#5AA9FF', max:10},
+  {name:'MASTER', col:'#B57BFF', max:4},
+  {name:'FINAL BOSS', col:'#FF4B4B', max:0},
+];
+function rankIndex(h) { const d = Math.abs(h - TARGET_H); let ri = 0; for (let i = 0; i < RANKS.length; i++) if (d <= RANKS[i].max) ri = i; return ri; }
+
+// ---------- helpers ----------
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const capRatio = {};
+function capFont(font, capH) { if (!capRatio[font]) { ctx.font = `200px ${font}`; capRatio[font] = ctx.measureText('H').actualBoundingBoxAscent / 200; } return capH / capRatio[font]; }
+function txt(s, x, y, capH, color, font = HF, align = 'center') {
+  ctx.font = `${capFont(font, capH)}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = color;
+  ctx.fillText(s, x, y + capH / 2); return ctx.measureText(s).width;
+}
+function txtW(s, capH, font = HF) { ctx.font = `${capFont(font, capH)}px ${font}`; return ctx.measureText(s).width; }
+function txtMulti(parts, cx, y, capH, font = HF) {
+  const tot = parts.reduce((a, p) => a + txtW(p[0], capH, font), 0); let x = cx - tot / 2;
+  for (const [s, col] of parts) { txt(s, x, y, capH, col, font, 'left'); x += txtW(s, capH, font); }
+}
+function rrect(x, y, w, h, r) { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; }
+function capsule(x1, y1, x2, y2, r) { const a = Math.atan2(y2 - y1, x2 - x1), p = new Path2D(); p.arc(x2, y2, r, a - Math.PI / 2, a + Math.PI / 2); p.arc(x1, y1, r, a + Math.PI / 2, a + 3 * Math.PI / 2); p.closePath(); return p; }
+function circle(x, y, r) { const p = new Path2D(); p.arc(x, y, r, 0, Math.PI * 2); return p; }
+function ellipse(x, y, rx, ry) { const p = new Path2D(); p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); return p; }
+function star(cx, cy, ro, ri, n = 5) { const p = new Path2D(); for (let i = 0; i < n * 2; i++) { const r = i % 2 ? ri : ro, a = -Math.PI / 2 + i * Math.PI / n; const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a); i ? p.lineTo(x, y) : p.moveTo(x, y); } p.closePath(); return p; }
+function hexagon(cx, cy, r) { const p = new Path2D(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a); i ? p.lineTo(x, y) : p.moveTo(x, y); } p.closePath(); return p; }
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function drawCrown(cx, cy, s, rot) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(s, s);
+  const p = new Path2D(); p.moveTo(-50, 30); p.lineTo(-56, -22); p.lineTo(-26, 2); p.lineTo(0, -36); p.lineTo(26, 2); p.lineTo(56, -22); p.lineTo(50, 30); p.closePath();
+  const balls = [circle(-56, -26, 9), circle(0, -40, 10), circle(56, -26, 9)];
+  ctx.lineJoin = 'round'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 20; ctx.stroke(p); for (const b of balls) ctx.stroke(b);
+  ctx.fillStyle = GOLD; ctx.fill(p); for (const b of balls) ctx.fill(b);
+  ctx.fillStyle = '#E8A91F'; ctx.fillRect(-50, 14, 100, 16);
+  ctx.fillStyle = '#FF4B6E'; ctx.fill(circle(0, 8, 8)); ctx.fillStyle = '#5AA9FF'; ctx.fill(circle(-28, 12, 6)); ctx.fill(circle(28, 12, 6));
+  ctx.strokeStyle = DARK; ctx.lineWidth = 7; ctx.stroke(p); for (const b of balls) ctx.stroke(b);
+  ctx.restore();
+}
+function warnTri(cx, cy, s) {
+  const p = new Path2D(); p.moveTo(cx, cy - s * 0.62); p.lineTo(cx + s * 0.62, cy + s * 0.48); p.lineTo(cx - s * 0.62, cy + s * 0.48); p.closePath();
+  ctx.lineJoin = 'round'; ctx.lineWidth = s * 0.12; ctx.strokeStyle = YEL; ctx.fillStyle = YEL; ctx.fill(p); ctx.stroke(p);
+  ctx.fillStyle = DARK; ctx.fillRect(cx - s * 0.055, cy - s * 0.25, s * 0.11, s * 0.42); ctx.fill(circle(cx, cy + s * 0.3, s * 0.065));
+}
+function warning(text, y) {
+  const capH = 48, w = txtW(text, capH);
+  txt(text, 540, y, capH, YEL);
+  warnTri(540 - w / 2 - 44, y, 52); warnTri(540 + w / 2 + 44, y, 52);
+}
+
+// ---------- background + header ----------
+function background(glowCol) {
+  ctx.fillStyle = '#0B0B0C'; ctx.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += 108) { ctx.fillStyle = 'rgba(255,255,255,0.018)'; ctx.fillRect(x, 0, 54, H); }
+  const g = ctx.createRadialGradient(540, 1330, 30, 540, 1330, 520);
+  g.addColorStop(0, glowCol); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const v = ctx.createRadialGradient(540, 960, 650, 540, 960, 1250); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.6)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+function header() {
+  const capH = 26, parts = [['REACTION RANK CHECK', '#F1F1F3'], ['  ·  ', ORANGE], ['PART 5', ORANGE]];
+  const tw = parts.reduce((a, p) => a + txtW(p[0], capH, SF), 0), w = tw + 72, h = 64;
+  ctx.fillStyle = '#26262A'; ctx.fill(rrect(540 - w / 2, 144 - h / 2, w, h, h / 2)); txtMulti(parts, 540, 144, capH, SF);
+  txt('PAUSE AT', 540, 284, 92, CREAM);
+  ctx.fillStyle = ORANGE; ctx.fillRect(109, 347, 862, 148);
+  txt('EXACTLY 5.00', 540, 421, 102, DARK);
+}
+function bottom(l1, l2) { txt(l1, 540, 1537, 54, CREAM); txt(l2, 540, 1596, 27, YEL, SF); }
+
+// ---------- character (front view) ----------
+const CX = 540, G = 1471, HEADY = 1148, HR = 54;
+function drawFront(pose, t) {
+  const back = [], front = [];
+  back.push([ellipse(CX - 30, G - 14, 30, 16), '#FFFFFF'], [ellipse(CX + 30, G - 14, 30, 16), '#FFFFFF']);
+  back.push([capsule(CX - 27, 1372, CX - 27, G - 26, 16), BODY], [capsule(CX + 27, 1372, CX + 27, G - 26, 16), BODY]);
+  const shL = [CX - 44, 1216], shR = [CX + 44, 1216];
+  let armsBack = [], armsFront = [];
+  if (pose === 'ready') {
+    armsBack.push([capsule(shL[0], shL[1], CX - 90, 1272, 15), BODY], [capsule(shR[0], shR[1], CX + 90, 1272, 15), BODY]);
+    armsFront.push([circle(CX - 90, 1272, 21), BODY], [circle(CX + 90, 1272, 21), BODY]);
+  } else if (pose === 'sad') {
+    armsBack.push([capsule(shL[0], shL[1], CX - 68, 1318, 15), BODY], [capsule(shR[0], shR[1], CX + 68, 1318, 15), BODY]);
+    armsFront.push([circle(CX - 68, 1320, 20), BODY], [circle(CX + 68, 1320, 20), BODY]);
+  } else { // cover eyes
+    armsBack.push([capsule(shL[0], shL[1], CX - 96, 1192, 15), BODY], [capsule(shR[0], shR[1], CX + 96, 1192, 15), BODY]);
+  }
+  const shorts = rrect(CX - 58, 1296, 116, 84, 16), top = rrect(CX - 52, 1194, 104, 114, 24), head = circle(CX, HEADY, HR);
+  const knot = [CX - 50, HEADY - 30];
+  const tails = [[capsule(knot[0], knot[1], knot[0] - 44, knot[1] - 26, 9), '#FFFFFF'], [capsule(knot[0], knot[1], knot[0] - 36, knot[1] + 6, 8.5), '#FFFFFF']];
+  if (pose === 'cover') {
+    armsFront.push([capsule(CX - 96, 1192, CX - 22, 1146, 14), BODY], [capsule(CX + 96, 1192, CX + 22, 1146, 14), BODY]);
+    armsFront.push([circle(CX - 22, 1144, 22), BODY], [circle(CX + 22, 1144, 22), BODY]);
+  }
+  const order = [...tails, ...back, ...armsBack, [shorts, SHORTS], [top, '#FFFFFF'], [head, BODY], ...armsFront];
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill(ellipse(CX, G + 2, 150, 12));
+  ctx.strokeStyle = 'rgba(210,210,210,0.6)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(281, G + 1); ctx.lineTo(799, G + 1); ctx.stroke();
+  ctx.lineJoin = 'round'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 22;
+  for (const [p] of order) { ctx.stroke(p); ctx.fillStyle = '#FFFFFF'; ctx.fill(p); }
+  ctx.lineWidth = 7; ctx.strokeStyle = DARK;
+  for (const [p, col] of order) {
+    ctx.fillStyle = col; ctx.fill(p);
+    if (p === shorts) { ctx.save(); ctx.strokeStyle = DARK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(CX, 1350); ctx.lineTo(CX, 1380); ctx.stroke(); ctx.restore(); }
+    if (p === head) faceFront(pose, t);
+    ctx.stroke(p);
+  }
+}
+function faceFront(pose, t) {
+  ctx.save(); ctx.clip(circle(CX, HEADY, HR));
+  ctx.save(); ctx.translate(CX, HEADY); ctx.rotate(-0.06);
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-70, -46, 140, 19);
+  ctx.fillStyle = ORANGE; ctx.fillRect(-70, -40, 140, 2.6); ctx.fillRect(-70, -34, 140, 2.6);
+  ctx.strokeStyle = DARK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-70, -46); ctx.lineTo(70, -46); ctx.moveTo(-70, -27); ctx.lineTo(70, -27); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,120,120,0.55)'; ctx.fill(ellipse(CX - 33, HEADY + 14, 9, 5)); ctx.fill(ellipse(CX + 33, HEADY + 14, 9, 5));
+  ctx.restore();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = DARK; ctx.fillStyle = DARK;
+  const E = [[CX - 18, HEADY - 2], [CX + 18, HEADY - 2]];
+  if (pose !== 'cover') {
+    for (const [ex, ey] of E) {
+      const e = ellipse(ex, ey, 12, 14); ctx.fillStyle = '#FFFFFF'; ctx.fill(e); ctx.lineWidth = 4.5; ctx.stroke(e);
+      const py = pose === 'sad' ? ey + 4 : ey + 1; ctx.fillStyle = DARK; ctx.fill(circle(ex + 1, py, 6.5));
+      ctx.fillStyle = '#FFFFFF'; ctx.fill(circle(ex + 3, py - 3, 2));
+    }
+    ctx.lineWidth = 5; ctx.beginPath();
+    if (pose === 'ready') { ctx.moveTo(CX - 30, HEADY - 22); ctx.lineTo(CX - 8, HEADY - 15); ctx.moveTo(CX + 8, HEADY - 15); ctx.lineTo(CX + 30, HEADY - 22); }
+    else { ctx.moveTo(CX - 30, HEADY - 16); ctx.lineTo(CX - 8, HEADY - 23); ctx.moveTo(CX + 8, HEADY - 23); ctx.lineTo(CX + 30, HEADY - 16); }
+    ctx.stroke();
+    ctx.beginPath();
+    if (pose === 'ready') { ctx.arc(CX + 2, HEADY + 12, 11, 0.15 * Math.PI, 0.85 * Math.PI); }
+    else { ctx.arc(CX, HEADY + 30, 11, 1.15 * Math.PI, 1.85 * Math.PI); }
+    ctx.stroke();
+    if (pose === 'sad') { ctx.fillStyle = '#7CC8FF'; ctx.fill(ellipse(CX + 26, HEADY + 18, 4, 7)); }
+  } else {
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(CX - 10, HEADY + 26); ctx.quadraticCurveTo(CX - 5, HEADY + 21, CX, HEADY + 26); ctx.quadraticCurveTo(CX + 5, HEADY + 31, CX + 10, HEADY + 26); ctx.stroke();
+  }
+  // sweat drop
+  const d = new Path2D(), sx = CX - 40, sy = HEADY - 52;
+  d.moveTo(sx, sy - 13); d.quadraticCurveTo(sx + 9, sy, sx, sy + 7); d.quadraticCurveTo(sx - 9, sy, sx, sy - 13);
+  ctx.fillStyle = '#7CC8FF'; ctx.fill(d); ctx.lineWidth = 3.5; ctx.strokeStyle = DARK; ctx.stroke(d);
+}
+
+// ---------- big timer + rank readout ----------
+function badge(hx, hy, r, col) {
+  ctx.fillStyle = col; ctx.fill(hexagon(hx, hy, r));
+  ctx.lineWidth = 6; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(hexagon(hx, hy, r));
+  ctx.fillStyle = '#2A2D33'; ctx.fill(circle(hx, hy, r * 0.56));
+  ctx.fillStyle = col; ctx.fill(star(hx, hy + 1, r * 0.36, r * 0.15));
+}
+function bigTimer(h, jitter = 0, alpha = 1) {
+  ctx.globalAlpha = alpha;
+  if (jitter) { txt(fmt(h), 540 - jitter, 719, 240, 'rgba(255,60,60,0.8)'); txt(fmt(h), 540 + jitter, 719, 240, 'rgba(60,200,255,0.8)'); }
+  txt(fmt(h), 540, 719, 240, CREAM);
+  ctx.globalAlpha = 1;
+}
+function rankReadout(h) {
+  const ri = rankIndex(h), R = RANKS[ri];
+  txt('IF YOU PAUSE NOW:', 540, 890, 26, '#8C8C92', SF);
+  const nw = txtW(R.name, 80), tot = 102 + 20 + nw, x0 = 540 - tot / 2;
+  badge(x0 + 51, 987, 50, R.col); txt(R.name, x0 + 122, 987, 80, R.col, HF, 'left');
+  const segW = (839 - 7 * 11) / 8;
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = i <= ri ? RANKS[i].col : '#2A2A2F'; ctx.fill(rrect(120 + i * (segW + 11), 1054, segW, 25, 12.5)); }
+}
+
+// ---------- hidden grid ----------
+const CELLS = []; for (let r = 0; r < 3; r++) for (let col = 0; col < 2; col++) CELLS.push([110 + col * 440, 596 + r * 140]);
+const CW = 420, CH = 126;
+const REAL = (() => { const r = mulberry(424242), a = {}; let prev = Math.floor(r() * 6); for (let k = HIDE_K; k < SHOW_K; k++) { prev = (prev + 1 + Math.floor(r() * 5)) % 6; a[k] = prev; } return a; })();
+function gridFor(k) {
+  const rnd = mulberry(k * 7919 + 1337);
+  const real = REAL[k] ?? 0, vals = [];
+  for (let i = 0; i < 6; i++) { if (i === real) { vals.push(hund(k)); continue; } let v; do { v = Math.floor(rnd() * 1000); } while (v >= 450 && v <= 550); vals.push(v); }
+  return {real, vals};
+}
+function hiddenGrid(k, alpha = 1) {
+  const {real, vals} = gridFor(k);
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < 6; i++) {
+    const [x, y] = CELLS[i];
+    if (i === real) {
+      ctx.fillStyle = '#211C0E'; ctx.fill(rrect(x, y, CW, CH, 22)); ctx.lineWidth = 7; ctx.strokeStyle = GOLD; ctx.stroke(rrect(x, y, CW, CH, 22));
+      const h = vals[i], ri = rankIndex(h), R = RANKS[ri];
+      txt(fmt(h), x + CW / 2 + (ri === 7 ? 30 : 0), y + 52, 62, CREAM);
+      txt(R.name, x + CW / 2 + (ri === 7 ? 30 : 0), y + 100, 21, ri === 7 ? '#FF4B4B' : YEL, SF);
+      if (ri === 7) drawCrown(x + 82, y + CH / 2 + 4, 0.6, -0.18);
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill(rrect(x, y, CW, CH, 22));
+      txt(fmt(vals[i]), x + CW / 2, y + 52, 62, 'rgba(244,239,226,0.42)');
+      txt('???', x + CW / 2, y + 100, 21, 'rgba(140,140,146,0.6)', SF);
+    }
+  }
+  txt('YOUR TIME IS IN THE GOLD BOX', 540, 1030, 22, '#8C8C92', SF);
+  ctx.globalAlpha = 1;
+}
+
+// ---------- frame ----------
+function draw(k) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  const t = k / FPS, h = hund(k);
+  if (k < HIDE_K) {
+    background('rgba(150,62,12,0.55)'); header(); warning('THE TIMER HIDES AT 02.00', 546);
+    bigTimer(h); rankReadout(h); drawFront('ready', t);
+    bottom('HOLD THE SCREEN TO PAUSE', 'Only 1 frame has the crown. Find it.');
+  } else if (k < SHOW_K) {
+    background('rgba(150,62,12,0.55)'); header(); warning('TIMER HIDDEN. KEEP COUNTING.', 546);
+    const g = k - HIDE_K;
+    if (g < 3) { bigTimer(hund(k), 18 - g * 5, 0.75 - g * 0.22); hiddenGrid(k, 0.35 + g * 0.3); } else hiddenGrid(k);
+    drawFront('cover', t);
+    bottom('HOLD THE SCREEN TO PAUSE', 'Only 1 frame has the crown. Find it.');
+  } else {
+    background('rgba(150,62,12,0.45)'); header(); warning('THE TIMER HIDES AT 02.00', 546);
+    const g = k - SHOW_K;
+    bigTimer(h, g < 3 ? 16 - g * 5 : 0); rankReadout(h); drawFront('sad', t);
+    bottom('TOO SLOW? IT LOOPS. GO AGAIN.', 'Comment your time. Follow for Part 6.');
+  }
+}
+window.INFO = {HIDE_K, SHOW_K, END_K, FPS};
+window.gridFor = gridFor; window.hund = hund; window.fmt = fmt; window.rankIndex = rankIndex;
+window.ready = document.fonts.load(`100px ${HF}`).then(() => document.fonts.load(`700 40px ${SF}`)).then(() => { draw(0); return true; });
+</script></body></html>
