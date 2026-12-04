@@ -24,6 +24,7 @@
 #   facts      = Body Facts #1: 5 body facts that sound fake (voiceover)
 #   crowncatch2 = Crown Catch Day 2 remake: pause at exactly 9.99, same engine as ptimer2
 #   ninja2     = 10 habits that turn you into a NINJA: gear unlocks per habit, transformation at #10
+#   reflex     = Swole Reflex Test: pause when the gym lights go out (A clean, B fake-out)
 #   ninja3     = ninja2 recut fast (render/ninja3.patch applied to ninja2.py): slash hook, ~26 s, loops
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
@@ -162,13 +163,16 @@ for job in $JOBS; do
       (cd render && EMOJI_DIR="$PWD/emoji" python ninja2.py vo && EMOJI_DIR="$PWD/emoji" python ninja2.py render)
       cp render/out_ninja2/ninja-habits-v2.mp4 videos/ninja-habits-v2.mp4
       ;;
+    reflex)
+      bash render/reflex.sh
+      ;;
     ninja3)
       pip install opencv-python-headless cairosvg
       command -v patch >/dev/null || sudo apt-get install -y patch
-      curl -sSfL -o render/fonts/Montserrat-Variable.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
+      curl -sSfL --retry 3 --max-time 120 -o render/fonts/Montserrat-Variable.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
       mkdir -p render/emoji
       for e in 1f319 1f440 1f447 1f4ac 1f512 1f92b 1f977 2705; do
-        curl -sSfL -o "render/emoji/$e.svg" "https://raw.githubusercontent.com/jdecked/twemoji/main/assets/svg/$e.svg"
+        curl -sSfL --retry 3 --max-time 60 -o "render/emoji/$e.svg" "https://raw.githubusercontent.com/jdecked/twemoji/main/assets/svg/$e.svg"
       done
       cp render/ninja2.py render/ninja3.py
       patch render/ninja3.py < render/ninja3.patch
