@@ -30,7 +30,7 @@ GOLD = (255, 204, 51)
 
 # name, spoken, from (min), to (min), colour
 RANKS = [
-    ("BRAINROT", "Brainrot.", 720, 480, (150, 152, 165)),
+    ("BRAINROT", "Brain rot.", 720, 480, (150, 152, 165)),
     ("ZOMBIE", "Zombie.", 479, 360, (214, 134, 62)),
     ("ADDICTED", "Addicted.", 359, 300, (205, 212, 224)),
     ("HOOKED", "Hooked.", 299, 240, GOLD),
@@ -43,6 +43,9 @@ NR = len(RANKS)
 HOOK_VO = "What's your dopamine rank? Check your screen time."
 END_VO = "Comment your rank, then send this to a mate."
 SERIES = "DOPAMINE RANK CHECK"
+# exact sounds for lines the voice gets wrong: en-gb reads "dopamine" as DOP-a-meen, we want DOH-puh-meen
+VO_PHONEMES = {HOOK_VO: "wˌɒts jɔː dˈəʊpɐmˌiːn ɹˈaŋk? tʃˈɛk jɔː skɹˈiːn tˈaɪm."}
+VO_RESPELL = {HOOK_VO: "What's your dohpameen rank? Check your screen time."}
 
 def F(path, size):
     return ImageFont.truetype(path, int(size))
@@ -382,7 +385,14 @@ def make_vo():
     lines = [HOOK_VO] + [r[1] for r in RANKS] + [END_VO]
     lens = []
     for i, line in enumerate(lines):
-        s, sr = k.create(line, voice=M.VOICE, speed=1.18 if i == 0 else 1.25, lang="en-gb")
+        speed = 1.1 if i == 0 else 1.25
+        if line in VO_PHONEMES:
+            try:
+                s, sr = k.create(VO_PHONEMES[line], voice=M.VOICE, speed=speed, lang="en-gb", is_phonemes=True)
+            except TypeError:  # older kokoro-onnx without is_phonemes
+                s, sr = k.create(VO_RESPELL[line], voice=M.VOICE, speed=speed, lang="en-gb")
+        else:
+            s, sr = k.create(line, voice=M.VOICE, speed=speed, lang="en-gb")
         s = np.asarray(s, dtype=np.float64)
         idx = np.where(np.abs(s) > 0.02)[0]
         s = s[max(0, idx[0] - 300): idx[-1] + 900]
