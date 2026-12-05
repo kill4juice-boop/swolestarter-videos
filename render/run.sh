@@ -29,6 +29,7 @@
 #   hidetimer  = Reaction Rank Check part 5: pause at exactly 5.00, the timer hides at 2.00 (headless Chromium)
 #   focus3     = Focus Rank Check #3: count the push-ups, 8 ranks 1.0x-4.0x, crown flies past (headless Chromium)
 #   ptimer6    = Reaction Rank Check part 6: pause at exactly 6.66, speeds up + hides at 04.00 (Pillow, ticks)
+#   meter      = Reaction Rank Check: METER MODE, pause at exactly 100%, needle speeds up (Pillow, beat)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -191,6 +192,10 @@ for job in $JOBS; do
     ptimer6)
       (cd render && OUT_DIR=out_ptimer6 python ptimer6.py video)
       cp render/out_ptimer6/pause-666.mp4 videos/pause-666.mp4
+      ;;
+    meter)
+      (cd render && OUT_DIR=out_meter python meter.py)
+      cp render/out_meter/meter-mode.mp4 videos/meter-mode.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
