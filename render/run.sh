@@ -30,6 +30,7 @@
 #   focus3     = Focus Rank Check #3: count the push-ups, 8 ranks 1.0x-4.0x, crown flies past (headless Chromium)
 #   ptimer6    = Reaction Rank Check part 6: pause at exactly 6.66, speeds up + hides at 04.00 (Pillow, ticks)
 #   meter      = Reaction Rank Check: METER MODE, pause at exactly 100%, needle speeds up (Pillow, beat)
+#   dopamine   = Dopamine Rank Check: daily screen time, BRAINROT 8h+ up to MONK MODE under 1h (Pillow, voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -196,6 +197,10 @@ for job in $JOBS; do
     meter)
       (cd render && OUT_DIR=out_meter python meter.py)
       cp render/out_meter/meter-mode.mp4 videos/meter-mode.mp4
+      ;;
+    dopamine)
+      (cd render && OUT_DIR=out_dopamine python dopamine.py)
+      cp render/out_dopamine/dopamine-rank-check.mp4 videos/dopamine-rank-check.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
