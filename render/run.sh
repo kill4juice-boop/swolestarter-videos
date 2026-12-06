@@ -35,6 +35,7 @@
 #   facts3     = Sounds Fake But It's True: 3 gym facts countdown, treadmill / cross-education / prison plank (Pillow, voiceover)
 #   plank      = Plank With Him: real-time 20 s challenge-along + fake ending + 10 s bonus round (Pillow, voiceover, needs facts3.py)
 #   bomb       = Reaction Rank Check part 7: defuse the bomb at exactly 0.07, one frame late = KABOOM (cairo, voiceover, crowd)
+#   lift       = Reaction Rank Check part 8: stop the falling lift at exactly floor 0, one frame late = CRASH (cairo, voiceover, crowd)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -221,6 +222,10 @@ for job in $JOBS; do
     bomb)
       (cd render && python bomb.py vo && python bomb.py render)
       cp render/out_bomb/part7-bomb.mp4 videos/part7-bomb.mp4
+      ;;
+    lift)
+      (cd render && python lift.py vo && python lift.py render)
+      cp render/out_lift/part8-lift.mp4 videos/part8-lift.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
