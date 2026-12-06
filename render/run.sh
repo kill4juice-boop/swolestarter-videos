@@ -34,6 +34,7 @@
 #   pullup     = World Record Check: pull-ups in 24 hours, fake ending at 8,940 then 12,345 (Pillow, voiceover)
 #   facts3     = Sounds Fake But It's True: 3 gym facts countdown, treadmill / cross-education / prison plank (Pillow, voiceover)
 #   plank      = Plank With Him: real-time 20 s challenge-along + fake ending + 10 s bonus round (Pillow, voiceover, needs facts3.py)
+#   bomb       = Reaction Rank Check part 7: defuse the bomb at exactly 0.07, one frame late = KABOOM (cairo, voiceover, crowd)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -216,6 +217,10 @@ for job in $JOBS; do
     plank)
       (cd render && OUT_DIR=out_plank python plank.py)
       cp render/out_plank/plank-with-him.mp4 videos/plank-with-him.mp4
+      ;;
+    bomb)
+      (cd render && python bomb.py vo && python bomb.py render)
+      cp render/out_bomb/part7-bomb.mp4 videos/part7-bomb.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
