@@ -36,6 +36,7 @@
 #   plank      = Plank With Him: real-time 20 s challenge-along + fake ending + 10 s bonus round (Pillow, voiceover, needs facts3.py)
 #   bomb       = Reaction Rank Check part 7: defuse the bomb at exactly 0.07, one frame late = KABOOM (cairo, voiceover, crowd)
 #   lift       = Reaction Rank Check part 8: stop the falling lift at exactly floor 0, one frame late = CRASH (cairo, voiceover, crowd)
+#   duel       = Reaction Rank Check part 9: THE DUEL, you (orange) vs your mate (blue), pause at exactly 7.77, Part 2 speed-up (cairo, voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -226,6 +227,10 @@ for job in $JOBS; do
     lift)
       (cd render && python lift.py vo && python lift.py render)
       cp render/out_lift/part8-lift.mp4 videos/part8-lift.mp4
+      ;;
+    duel)
+      (cd render && python duel.py vo && python duel.py render)
+      cp render/out_duel/part9-duel.mp4 videos/part9-duel.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
