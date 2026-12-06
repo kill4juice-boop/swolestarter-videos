@@ -31,6 +31,7 @@
 #   ptimer6    = Reaction Rank Check part 6: pause at exactly 6.66, speeds up + hides at 04.00 (Pillow, ticks)
 #   meter      = Reaction Rank Check: METER MODE, pause at exactly 100%, needle speeds up (Pillow, beat)
 #   dopamine   = Dopamine Rank Check: daily screen time, BRAINROT 8h+ up to MONK MODE under 1h (Pillow, voiceover)
+#   pullup     = World Record Check: pull-ups in 24 hours, fake ending at 8,940 then 12,345 (Pillow, voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -201,6 +202,10 @@ for job in $JOBS; do
     dopamine)
       (cd render && OUT_DIR=out_dopamine python dopamine.py)
       cp render/out_dopamine/dopamine-rank-check.mp4 videos/dopamine-rank-check.mp4
+      ;;
+    pullup)
+      (cd render && OUT_DIR=out_pullup python pullup.py)
+      cp render/out_pullup/pullup-record.mp4 videos/pullup-record.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
