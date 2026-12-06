@@ -32,6 +32,7 @@
 #   meter      = Reaction Rank Check: METER MODE, pause at exactly 100%, needle speeds up (Pillow, beat)
 #   dopamine   = Dopamine Rank Check: daily screen time, BRAINROT 8h+ up to MONK MODE under 1h (Pillow, voiceover)
 #   pullup     = World Record Check: pull-ups in 24 hours, fake ending at 8,940 then 12,345 (Pillow, voiceover)
+#   facts3     = Sounds Fake But It's True: 3 gym facts countdown, treadmill / cross-education / prison plank (Pillow, voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -206,6 +207,10 @@ for job in $JOBS; do
     pullup)
       (cd render && OUT_DIR=out_pullup python pullup.py)
       cp render/out_pullup/pullup-record.mp4 videos/pullup-record.mp4
+      ;;
+    facts3)
+      (cd render && OUT_DIR=out_facts3 python facts3.py)
+      cp render/out_facts3/three-facts.mp4 videos/three-facts.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
