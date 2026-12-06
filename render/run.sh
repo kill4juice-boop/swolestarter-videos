@@ -37,6 +37,7 @@
 #   bomb       = Reaction Rank Check part 7: defuse the bomb at exactly 0.07, one frame late = KABOOM (cairo, voiceover, crowd)
 #   lift       = Reaction Rank Check part 8: stop the falling lift at exactly floor 0, one frame late = CRASH (cairo, voiceover, crowd)
 #   duel       = Reaction Rank Check part 9: THE DUEL, you (orange) vs your mate (blue), pause at exactly 7.77, Part 2 speed-up (cairo, voiceover)
+#   anticheat  = Reaction Rank Check part 10: ANTI-CHEAT, pause at exactly 10.00, 5 hidden single frames, CAUGHT!/BUSTED! around the crown (cairo, voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -231,6 +232,10 @@ for job in $JOBS; do
     duel)
       (cd render && python duel.py vo && python duel.py render)
       cp render/out_duel/part9-duel.mp4 videos/part9-duel.mp4
+      ;;
+    anticheat)
+      (cd render && python anticheat.py vo && python anticheat.py render)
+      cp render/out_anticheat/part10-anticheat.mp4 videos/part10-anticheat.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
