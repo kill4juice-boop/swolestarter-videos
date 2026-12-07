@@ -44,6 +44,7 @@
 #   part12     = Reaction Rank Check 12:34 (Part 12): pause at exactly 12:34, quick loop with no end card, 1-2-3-4 count-in (cairo, voiceover)
 #   pushzero   = Zero or Push-ups: the number is the push-ups you owe, counts down 100 to 0 speeding up, one frame is 0, seamless 5 s loop (cairo, voiceover)
 #   pushzero2  = Zero or Push-ups v2: 100 slams in, verdict words and colours, a bar that drains to 0, crowd groan on a miss (cairo, voiceover, crowd)
+#   pushzero3  = Zero or Push-ups v3: miss 0 and the number drops on him (thud, dust, stars, crowd), spoken send line, 6 s loop (cairo, voiceover, crowd)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -266,6 +267,10 @@ for job in $JOBS; do
     pushzero2)
       (cd render && python pushzero2.py vo && python pushzero2.py render)
       cp render/out_pushzero2/pause-zero-2.mp4 videos/pause-zero-2.mp4
+      ;;
+    pushzero3)
+      (cd render && python pushzero3.py vo && python pushzero3.py render)
+      cp render/out_pushzero3/pause-zero-3.mp4 videos/pause-zero-3.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
