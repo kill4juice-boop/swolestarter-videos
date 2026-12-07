@@ -47,6 +47,7 @@
 #   pushzero3  = Zero or Push-ups v3: miss 0 and the number drops on him (thud, dust, stars, crowd), spoken send line, 6 s loop (cairo, voiceover, crowd)
 #   pushduel2  = Push-up Duel, low-skip cut: you vs your mate (blue), higher number does the push-ups, loud urgent first 3 s, 0 at 3.1 s (cairo, voiceover, crowd)
 #   slot777    = 777 Jackpot: pause on exactly 777 on a slot machine, one target, ONE frame pays out, tap to pause, 4.2 s loop (cairo, voiceover)
+#   bullseye   = Bullseye: a dart spirals in on a dartboard, pause on the bullseye, ONE frame, every pause is a darts score, 4.4 s loop (cairo, voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -281,6 +282,10 @@ for job in $JOBS; do
     slot777)
       (cd render && python slot777.py vo && python slot777.py render)
       cp render/out_slot777/jackpot-777.mp4 videos/jackpot-777.mp4
+      ;;
+    bullseye)
+      (cd render && python bullseye.py vo && python bullseye.py render)
+      cp render/out_bullseye/pause-bullseye.mp4 videos/pause-bullseye.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
