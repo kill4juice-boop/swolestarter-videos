@@ -39,6 +39,7 @@
 #   duel       = Reaction Rank Check part 9: THE DUEL, you (orange) vs your mate (blue), pause at exactly 7.77, Part 2 speed-up (cairo, voiceover)
 #   anticheat  = Reaction Rank Check part 10: ANTI-CHEAT, pause at exactly 10.00, 5 hidden single frames, CAUGHT!/BUSTED! around the crown (cairo, voiceover)
 #   giveawayad = Ad for the Part 10 GBP 1000 giveaway: hook, blurred Part 10 teaser, how to enter, dates (cairo, voiceover, needs anticheat.py)
+#   giveawayad2 = Ad 2 for the Part 10 giveaway: a practice hidden frame in the ad, word-by-word captions, cheque (cairo, voiceover, needs anticheat.py + giveaway_ad.py)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -241,6 +242,10 @@ for job in $JOBS; do
     giveawayad)
       (cd render && python giveaway_ad.py vo && python giveaway_ad.py render)
       cp render/out_giveaway_ad/giveaway-ad.mp4 videos/giveaway-ad.mp4
+      ;;
+    giveawayad2)
+      (cd render && python giveaway_ad2.py vo && python giveaway_ad2.py render)
+      cp render/out_giveaway_ad2/giveaway-ad-2.mp4 videos/giveaway-ad-2.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
