@@ -41,6 +41,7 @@
 #   giveawayad = Ad for the Part 10 GBP 1000 giveaway: hook, blurred Part 10 teaser, how to enter, dates (cairo, voiceover, needs anticheat.py)
 #   giveawayad2 = Ad 2 for the Part 10 giveaway: a practice hidden frame in the ad, word-by-word captions, cheque (cairo, voiceover, needs anticheat.py + giveaway_ad.py)
 #   wish       = Reaction Rank Check 11:11: pause at exactly 11:11 and make a wish, Part 2 speed-up from 4.00, stars streak (cairo, voiceover)
+#   part12     = Reaction Rank Check 12:34 (Part 12): pause at exactly 12:34, quick loop with no end card, 1-2-3-4 count-in (cairo, voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -251,6 +252,10 @@ for job in $JOBS; do
     wish)
       (cd render && python wish.py vo && python wish.py render)
       cp render/out_wish/pause-1111.mp4 videos/pause-1111.mp4
+      ;;
+    part12)
+      (cd render && python part12.py vo && python part12.py render)
+      cp render/out_part12/pause-1234.mp4 videos/pause-1234.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
