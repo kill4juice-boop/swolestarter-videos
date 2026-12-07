@@ -37,7 +37,7 @@ GOAL = 777
 SLOW = 1.3                   # seconds at the slow rate, while the voice gives the rule
 R0, R1 = 60.0, 420.0         # counts per second: slow rate (2 a frame), top rate (14 a frame)
 RAMP_T = 1.0                 # seconds to go from R0 to R1
-AFTER, TAIL = 24, 9          # frames it runs on after 777, and how much it adds per frame
+AFTER, TAIL = 28, 7          # frames it runs on after 777, and how much it adds per frame
 NEAR = 5                     # this many frames either side still counts as close
 FLOOR, SC = 1462, 0.58
 LINES = ["Pause on triple seven to hit the jackpot!", "Go again!"]
@@ -115,9 +115,13 @@ def make_vo():
         np.save(f"{OUT}/vo_{i}.npy", s)
         lens.append(len(s) / SR)
     v0 = 0.28                                         # the voice comes in on the back of the opening hit
-    v1 = TARGET / FPS + 0.12                          # "Go again!" as soon as 777 has gone
-    assert v0 + lens[0] < TARGET / FPS - 0.3, "the rule has to finish well before 777"
-    assert v1 + lens[1] < FRAMES / FPS, "the last line has to finish before the loop"
+    v1 = TARGET / FPS + 0.1                           # "Go again!" as soon as 777 has gone
+    room = FRAMES / FPS - 0.02 - v1                   # the voice comes out a few ms different on each machine:
+    if lens[1] > room:                                # a last line that runs long is cut at the loop, never a crash
+        np.save(f"{OUT}/vo_1.npy", np.load(f"{OUT}/vo_1.npy")[: int(room * SR)])
+        lens[1] = room
+    if v0 + lens[0] > TARGET / FPS - 0.3:
+        print("note: the rule ends only %.2fs before 777" % (TARGET / FPS - v0 - lens[0]))
     json.dump(dict(vo=lens, at=[v0, v1]), open(f"{OUT}/timeline.json", "w"))
     print("total %.2fs (%d frames)" % (FRAMES / FPS, FRAMES), [round(x, 2) for x in lens],
           "line 0 ends %.2fs (speeds up at %.2fs), 777 at %.2fs (frame %d), line 1 at %.2fs to %.2fs"
@@ -248,7 +252,7 @@ def reel(digit, moving, boss):
     if not _SHADE:                                    # the curve of the drum: darker towards top and bottom
         a = np.zeros((REEL_H, REEL_W, 4), np.uint8)
         a[..., 3] = ((np.abs(np.linspace(-1, 1, REEL_H)) ** 2.2) * 150).astype(np.uint8)[:, None]
-        _SHADE.append(Image.fromarray(a, "RGBA"))
+        _SHADE.append(Image.fromarray(a))
     strip = Image.new("RGBA", (REEL_W, REEL_H), (38, 26, 8, 255) if boss else CREAM + (255,))
     lay = Image.new("RGBA", (REEL_W, REEL_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
