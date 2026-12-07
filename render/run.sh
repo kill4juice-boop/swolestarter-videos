@@ -42,6 +42,7 @@
 #   giveawayad2 = Ad 2 for the Part 10 giveaway: a practice hidden frame in the ad, word-by-word captions, cheque (cairo, voiceover, needs anticheat.py + giveaway_ad.py)
 #   wish       = Reaction Rank Check 11:11: pause at exactly 11:11 and make a wish, Part 2 speed-up from 4.00, stars streak (cairo, voiceover)
 #   part12     = Reaction Rank Check 12:34 (Part 12): pause at exactly 12:34, quick loop with no end card, 1-2-3-4 count-in (cairo, voiceover)
+#   pushzero   = Zero or Push-ups: the number is the push-ups you owe, counts down 100 to 0 speeding up, one frame is 0, seamless 5 s loop (cairo, voiceover)
 set -euo pipefail
 JOBS="$(cat render/GO 2>/dev/null || echo challenges)"
 sudo apt-get update
@@ -256,6 +257,10 @@ for job in $JOBS; do
     part12)
       (cd render && python part12.py vo && python part12.py render)
       cp render/out_part12/pause-1234.mp4 videos/pause-1234.mp4
+      ;;
+    pushzero)
+      (cd render && python pushzero.py vo && python pushzero.py render)
+      cp render/out_pushzero/pause-zero.mp4 videos/pause-zero.mp4
       ;;
     *) echo "unknown job: $job" ;;
   esac
